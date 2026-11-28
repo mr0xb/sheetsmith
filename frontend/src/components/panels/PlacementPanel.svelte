@@ -2,6 +2,7 @@
   import { api } from '../../lib/api'
   import { runCommand } from '../../lib/commands'
   import ParamForm from '../../lib/controls/ParamForm.svelte'
+  import { dpiLabel } from '../../lib/resolution'
   import { app } from '../../lib/state.svelte'
   import type { Spec, Values } from '../../lib/types'
   import Icon from '../Icon.svelte'
@@ -34,6 +35,13 @@
       }}
     />
   </div>
+  {#if s.dpiWarning && s.onSheet}
+    <div class="notice dpi" class:very={s.dpiWarning === 'very-low'}>
+      <Icon name="alert" size={14} /><span>{dpiLabel(s)}. Use a larger image, zoom out, or make the sticker smaller.</span>
+    </div>
+  {:else if s.onSheet && (s.effectiveDpi || s.vector)}
+    <div class="resolution muted" title="Source pixels per printed inch, after fit, zoom and cropping">{dpiLabel(s)}</div>
+  {/if}
   {#if app.view?.arrange}
     {@const cell = app.view.cells[s.cell]}
     {#if cell}
@@ -97,6 +105,16 @@
   .notice :global(svg) {
     flex: none;
     color: var(--warning);
+  }
+  .notice.very {
+    border-color: var(--danger);
+  }
+  .notice.very :global(svg) {
+    color: var(--danger);
+  }
+  .resolution {
+    margin: -4px 0 10px;
+    font-size: 11px;
   }
   .name .input {
     width: 100%;

@@ -78,6 +78,10 @@ export interface Sticker {
   /** Non-fatal import note, e.g. SVG text that couldn't be drawn. */
   warning?: string
   onSheet: boolean
+  /** Source pixels per printed inch (0 = unknown, off the sheet, or vector). See lib/resolution.ts. */
+  effectiveDpi: number
+  dpiWarning?: 'low' | 'very-low'
+  vector?: boolean
 }
 
 export interface View {

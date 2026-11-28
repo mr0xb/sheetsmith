@@ -8,6 +8,7 @@
   import type { Printer, Values } from '../lib/types'
   import { formatLength } from '../lib/units'
   import Icon from './Icon.svelte'
+  import LowResNotice from './LowResNotice.svelte'
 
   let pdf = $derived(app.caps?.exporters.find((e) => e.id === 'pdf'))
   let values = $derived<Values>({
@@ -108,6 +109,7 @@
       </div>
       <div class="options">
         {#if pdf}<ParamForm specs={pdf.params} {values} onchange={(v) => (app.prefs.printValues = v)} />{/if}
+        <LowResNotice />
         <p class="muted note">
           {placed} sticker(s) on {app.view?.pages ?? 1} page(s), printed at 100% scale on
           {pageName ?? (app.view ? `${formatLength(app.view.pageW, app.unit)} × ${formatLength(app.view.pageH, app.unit)}` : 'the page size')}
