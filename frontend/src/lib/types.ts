@@ -59,6 +59,7 @@ export interface Cell {
   radius: number
   bleed: number
   points?: [number, number][] // polygon outline (hexagon)
+  rotated?: boolean // turned a quarter turn clockwise by auto-pack; rect is the footprint
 }
 
 export interface AdjustmentInstance { id: string; type: string; enabled: boolean; values: Values }

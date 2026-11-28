@@ -193,16 +193,19 @@
     window.addEventListener('pointerup', up)
   }
 
-  // Resize handle (item layouts): keeps the aspect ratio.
+  // Resize handle (item layouts): keeps the aspect ratio. Sizes are the
+  // sticker's own, so a cell auto-pack turned swaps its footprint's sides.
   function startResize(e: PointerEvent, cell: Cell, s: Sticker) {
     e.preventDefault()
     e.stopPropagation()
     const sx = e.clientX
     const w0 = cell.rect.w
     const aspect = cell.rect.w / cell.rect.h
+    const turned = !!cell.rotated
     const mv = (ev: PointerEvent) => {
       const w = Math.max(18, w0 + (ev.clientX - sx) / z)
-      app.setStickerSize(s.id, w, w / aspect, true)
+      if (turned) app.setStickerSize(s.id, w / aspect, w, true)
+      else app.setStickerSize(s.id, w, w / aspect, true)
     }
     const up = () => {
       window.removeEventListener('pointermove', mv)
@@ -318,7 +321,7 @@
               role="button"
               tabindex="-1"
               onkeydown={() => {}}
-              title={s ? s.name : 'Click to import into this cell, or drop files here'}
+              title={s ? (cell.rotated ? `${s.name} (turned 90° to fit)` : s.name) : 'Click to import into this cell, or drop files here'}
             >
               {#if s}
                 <div class="art" style="inset:{-b}px">

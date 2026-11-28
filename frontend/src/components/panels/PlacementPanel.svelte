@@ -37,15 +37,21 @@
   {#if app.view?.arrange}
     {@const cell = app.view.cells[s.cell]}
     {#if cell}
+      <!-- The sticker's own size: a cell auto-pack turned has its footprint's sides swapped. -->
+      {@const cw = cell.rotated ? cell.rect.h : cell.rect.w}
+      {@const ch = cell.rotated ? cell.rect.w : cell.rect.h}
       <div class="size">
+        {#if cell.rotated}
+          <div class="hint"><Icon name="rotate-cw" size={13} /><span>Turned 90° on the sheet to fit more. Size and placement below are the sticker's own, before turning.</span></div>
+        {/if}
         <ParamForm
           specs={sizeSpecs}
-          values={{ w: cell.rect.w, h: cell.rect.h }}
+          values={{ w: cw, h: ch }}
           onchange={(v: Values) => {
             const w = Number(v.w), h = Number(v.h)
-            const ar = cell.rect.w / cell.rect.h
+            const ar = cw / ch
             // Keep the aspect ratio: whichever side changed drives the other.
-            if (Math.abs(w - cell.rect.w) > 0.01) app.setStickerSize(s.id, w, w / ar)
+            if (Math.abs(w - cw) > 0.01) app.setStickerSize(s.id, w, w / ar)
             else app.setStickerSize(s.id, h * ar, h)
           }}
         />
@@ -82,6 +88,17 @@
   }
   .size .btn {
     align-self: flex-end;
+  }
+  .hint {
+    display: flex;
+    gap: 6px;
+    color: var(--text-dim);
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .hint :global(svg) {
+    flex: none;
+    margin-top: 1px;
   }
   .notice {
     display: flex;

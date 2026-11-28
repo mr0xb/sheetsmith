@@ -79,7 +79,11 @@ edit `VERSION` before merging: an untagged version is released as-is.
     you enter any sheet's numbers (from Word's Label Options › Details) and save
     it as your own template.
   - *Auto-pack*: every sticker keeps its own size and aspect ratio and is packed
-    to save paper, spilling onto new pages.
+    to save paper, spilling onto new pages. *Allow rotation* lets it turn
+    stickers 90° when that saves a page, or when a sticker only fits turned.
+    The artwork, cut line and die-cut outline turn together (on the canvas
+    and in every export), and the Placement panel keeps showing the sticker's
+    own size and settings, applied before the turn.
   - *Free placement*: drag stickers anywhere and resize them with the corner handle.
   - Cell shapes: rectangle, rounded, circle/ellipse, hexagon. **Bleed** for every layout.
 - **Per-sticker editing**: placement (fit, zoom, pan, rotation, flip, background,
@@ -186,7 +190,7 @@ frontend code.
 | **Image format** | New file in `internal/formats/` with `func init() { RegisterRaster(order, "id", "Name", []string{"ext"}, decodeFunc) }`, or implement `Decoder` for anything complex (see `pdf.go`, `svg.go`). Return the image plus a `*formats.Warning` for partial imports. File dialogs and the drop filter pick it up automatically. |
 | **Adjustment** | New file in `internal/adjust/`. Use `ChannelCurve` (same curve on R/G/B), `RGBCurves`, `PerPixel`, or `New` for spatial filters; see `brightness_contrast.go`. Its sliders appear in the *Add* menu automatically. |
 | **Placement control** | Add a spec to `render.TransformSpecs()` and read it in `render.RenderCell`/`placement`. |
-| **Layout** | Implement `layout.Layout` (one page of cells) in `internal/layout/` and `Register` it. Optional: `PageSuggester` to choose the paper (see `templates.go`), or `ItemLayout` for layouts where each sticker has its own size (see `pack.go`). Bleed and multi-page support come for free. |
+| **Layout** | Implement `layout.Layout` (one page of cells) in `internal/layout/` and `Register` it. Optional: `PageSuggester` to choose the paper (see `templates.go`), or `ItemLayout` for layouts where each sticker has its own size (see `pack.go`). Bleed and multi-page support come for free. A cell with `Rotated` set is drawn turned 90° clockwise by the renderer and every exporter; use `Cell.Upright()` for anything measured in the sticker's own frame. |
 | **Label template** | Add an entry to `builtinTemplates` in `layout/templates.go` (the test checks it fits and is centered), or save one from the app. |
 | **Paper size** | `layout.RegisterPage(order, layout.PageSize{...})`. |
 | **Export format** | Implement `export.Exporter` and `Register` it; see `raster.go`. Marks and alignment offset options are added automatically (`export.Marks` draws them). |
