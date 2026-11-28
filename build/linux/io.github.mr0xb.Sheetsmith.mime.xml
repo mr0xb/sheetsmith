@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Installed as /usr/share/mime/packages/io.github.mr0xb.Sheetsmith.xml -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-sheetsmith">
+    <comment>Sheetsmith project</comment>
+    <sub-class-of type="application/json"/>
+    <icon name="io.github.mr0xb.Sheetsmith"/>
+    <glob pattern="*.sheetsmith"/>
+  </mime-type>
+</mime-info>
