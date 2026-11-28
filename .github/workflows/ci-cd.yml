@@ -187,9 +187,96 @@ jobs:
           name: sheetsmith-${{ matrix.suffix }}
           path: dist/*
 
-  # --- JOB 4: Publish a single release with all binaries ---
-  release:
+  # --- JOB 4: .rpm and .deb from the Linux binary (Runs only on push to main) ---
+  # Repackages the binary the build job made, with the desktop entry,
+  # AppStream metainfo, MIME type and icons from build/linux/ (see
+  # build/linux/nfpm.yaml), then checks the .deb installs on this runner.
+  linux-packages:
     needs: [version, build]
+    runs-on: ubuntu-latest
+    env:
+      NFPM_VERSION: 2.49.0
+      NFPM_SHA256: 2afaa5ffb5e3493402e31e7c67a5a1fb42133e3f66fc315ca0051934125561c7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sheetsmith-linux-amd64
+          path: linux-bin
+
+      - name: Install nfpm
+        run: |
+          curl -sSfL -o nfpm.tar.gz "https://github.com/goreleaser/nfpm/releases/download/v${NFPM_VERSION}/nfpm_${NFPM_VERSION}_Linux_x86_64.tar.gz"
+          echo "$NFPM_SHA256  nfpm.tar.gz" | sha256sum -c
+          tar -xzf nfpm.tar.gz nfpm
+
+      - name: Build .rpm and .deb
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          META=build/linux/io.github.mr0xb.Sheetsmith.metainfo.xml
+          mkdir -p build/bin dist
+          install -m755 linux-bin/sheetsmith-linux-amd64 build/bin/sheetsmith
+          sh build/linux/stamp-metainfo.sh "$META" "build/bin/$(basename "$META")" "$VERSION"
+          for p in rpm deb; do ./nfpm package -f build/linux/nfpm.yaml -p "$p" -t dist/; done
+          ls -l dist
+
+      - name: Check the .deb installs and its libraries resolve
+        run: |
+          dpkg-deb --info dist/*.deb
+          dpkg-deb --contents dist/*.deb
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ./dist/*.deb
+          if ldd /usr/bin/sheetsmith | grep 'not found'; then exit 1; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sheetsmith-linux-packages
+          path: dist/*
+
+  # --- JOB 5: Flatpak bundle (Runs only on push to main) ---
+  # Builds Go + Svelte from source on the GNOME 51 runtime, the last one
+  # with WebKitGTK 4.1 (see the manifest). The container needs --privileged
+  # for flatpak-builder's sandbox.
+  flatpak:
+    needs: version
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          fetch-depth: 0   # needed for the build number (commit count)
+
+      # The manifest builds from a copy of the tree without .git, so pass
+      # the build number, commit and date in a file (build/flatpak/build.sh).
+      - name: Stamp build info
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          printf 'BUILD=%s\nCOMMIT=%s\nDATE=%s\n' "$(git rev-list --count HEAD)" \
+            "$(git rev-parse --short=12 HEAD)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > build/flatpak/buildinfo.env
+          cat build/flatpak/buildinfo.env
+
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          manifest-path: build/flatpak/io.github.mr0xb.Sheetsmith.yml
+          bundle: sheetsmith-linux-x86_64.flatpak
+          branch: stable
+          upload-artifact: false
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sheetsmith-linux-flatpak
+          path: sheetsmith-linux-x86_64.flatpak
+
+  # --- JOB 6: Publish a single release with all binaries and packages ---
+  release:
+    needs: [version, build, linux-packages, flatpak]
     runs-on: ubuntu-latest
     permissions:
       contents: write

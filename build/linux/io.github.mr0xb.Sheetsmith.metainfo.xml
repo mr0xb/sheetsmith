@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata for software centers (GNOME Software, KDE Discover).
+     Installed as /usr/share/metainfo/io.github.mr0xb.Sheetsmith.metainfo.xml.
+     The packaging scripts add a <release> for the version being built
+     (build/linux/stamp-metainfo.sh), so new releases need no edit here. -->
+<component type="desktop-application">
+  <id>io.github.mr0xb.Sheetsmith</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <name>Sheetsmith</name>
+  <summary>Lay out images on printable sticker and label sheets</summary>
+  <developer id="io.github.mr0xb">
+    <name>mr0xb</name>
+  </developer>
+
+  <description>
+    <p>
+      Sheetsmith arranges your images on a printable sheet for stickers,
+      labels and photo prints, and exports a print-ready PDF with optional
+      cut lines.
+    </p>
+    <ul>
+      <li>Imports JPEG, PNG, WebP, HEIC, AVIF, PSD, PDF, Illustrator and SVG files</li>
+      <li>Grid, honeycomb, Avery label templates, auto-pack and free placement layouts</li>
+      <li>Per-sticker placement, borders, die-cut outlines and non-destructive adjustments</li>
+      <li>Exports PDF, PNG, JPEG, and SVG or DXF cut files for Cricut, Silhouette and vinyl cutters</li>
+      <li>Prints straight to a CUPS printer at 100% scale</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">io.github.mr0xb.Sheetsmith.desktop</launchable>
+  <provides>
+    <binary>sheetsmith</binary>
+    <mediatype>application/x-sheetsmith</mediatype>
+  </provides>
+
+  <url type="homepage">https://github.com/mr0xb/sheetsmith</url>
+  <url type="bugtracker">https://github.com/mr0xb/sheetsmith/issues</url>
+  <url type="vcs-browser">https://github.com/mr0xb/sheetsmith</url>
+
+  <categories>
+    <category>Graphics</category>
+  </categories>
+  <keywords>
+    <keyword>sticker</keyword>
+    <keyword>label</keyword>
+    <keyword>print</keyword>
+    <keyword>die-cut</keyword>
+  </keywords>
+
+  <content_rating type="oars-1.1"/>
+
+  <requires>
+    <display_length compare="ge">960</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#a9c8fc</color>
+    <color type="primary" scheme_preference="dark">#3b2a7a</color>
+  </branding>
+
+  <releases>
+    <release version="0.2.0" date="2026-11-28">
+      <url type="details">https://github.com/mr0xb/sheetsmith/releases/tag/v0.2.0</url>
+    </release>
+    <release version="0.1.0" date="2026-11-28">
+      <url type="details">https://github.com/mr0xb/sheetsmith/releases/tag/v0.1.0</url>
+    </release>
+  </releases>
+</component>

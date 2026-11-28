@@ -4,3 +4,8 @@ frontend/dist/*
 !frontend/dist/gitkeep
 frontend/wailsjs/go
 *.sheetsmith.tmp
+# Flatpak builds (make flatpak, CI)
+.flatpak-builder
+build/flatpak/app
+build/flatpak/repo
+build/flatpak/buildinfo.env

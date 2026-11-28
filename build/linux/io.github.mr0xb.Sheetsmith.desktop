@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Sheetsmith
+GenericName=Sticker Sheet Designer
+Comment=Lay out images on printable sticker, label and photo sheets
+Exec=sheetsmith %f
+Icon=io.github.mr0xb.Sheetsmith
+Terminal=false
+Categories=Graphics;2DGraphics;RasterGraphics;Publishing;
+Keywords=sticker;label;avery;print;cricut;silhouette;die-cut;photo;sheet;
+MimeType=application/x-sheetsmith;
+StartupNotify=true
+StartupWMClass=sheetsmith
