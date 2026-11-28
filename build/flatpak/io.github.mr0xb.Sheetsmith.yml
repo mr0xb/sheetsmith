@@ -1,0 +1,90 @@
+# Flatpak manifest for Sheetsmith. Build a bundle from the repository root:
+#
+#	flatpak-builder --user --install-deps-from=flathub --force-clean \
+#	    --repo=build/flatpak/repo build/flatpak/app build/flatpak/io.github.mr0xb.Sheetsmith.yml
+#	flatpak build-bundle build/flatpak/repo sheetsmith.flatpak io.github.mr0xb.Sheetsmith
+#
+# CI builds it on every release (.github/workflows/ci-cd.yml). Not for
+# Flathub as-is: the sheetsmith module downloads Go modules and npm
+# packages during the build (build-args: --share=network); Flathub would
+# need generated offline sources (flatpak-builder-tools) instead.
+#
+# Runtime: Wails v2 needs WebKitGTK 4.1 (GTK 3). The GNOME runtime ships it
+# up to GNOME 51 (supported until September 2027); GNOME 52 drops it
+# (gnome-build-meta commit e76431203f, "Remove webkit2gtk-4.1 from flatpak
+# SDK"), so moving past 51 means bundling WebKitGTK or porting to
+# webkitgtk-6.0 (Wails v3).
+id: io.github.mr0xb.Sheetsmith
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.golang
+  - org.freedesktop.Sdk.Extension.node22
+command: sheetsmith
+
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # File › Import from Web Address, pasted image links, update checks.
+  - --share=network
+  # Direct printing: the bundled lp/lpstat talk to the host's CUPS daemon.
+  - --socket=cups
+  # Projects store absolute paths to their images, exports write one file
+  # per page next to the chosen name, and Wails' GTK file dialogs run
+  # inside the sandbox (they are not the file chooser portal), so the
+  # home directory has to be visible. Files elsewhere can still be
+  # dragged in (they arrive through the document portal).
+  - --filesystem=home
+
+modules:
+  # The runtime has libcups but only the lpr client. Sheetsmith prints with
+  # lpstat (list printers) and lp (submit with options), so build those two
+  # (plus cancel) from the same CUPS release and link them against the
+  # runtime's libcups.so.2.
+  - name: cups-client
+    buildsystem: simple
+    cleanup:
+      - /include
+      - /lib
+    sources:
+      - type: archive
+        url: https://github.com/OpenPrinting/cups/releases/download/v2.4.19/cups-2.4.19-source.tar.gz
+        # Keep in step with the runtime's libcups (GNOME 51: CUPS 2.4.19).
+        sha256: 820984b12a67f98705785aae2dd1347fe0ac097828001d4583ff64574aed6389
+    build-commands:
+      - ./configure --prefix=/app --without-rcdir --disable-pam --with-tls=gnutls --disable-dbus
+      - make -C cups libcups.so.2
+      - make -C systemv lp lpstat cancel
+      - install -Dm755 -t /app/bin systemv/lp systemv/lpstat systemv/cancel
+
+  - name: sheetsmith
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/golang/bin:/usr/lib/sdk/node22/bin
+      env:
+        GOTOOLCHAIN: local
+        GOFLAGS: -modcacherw
+        GOPATH: /run/build/sheetsmith/.go
+        GOCACHE: /run/build/sheetsmith/.go-cache
+        npm_config_cache: /run/build/sheetsmith/.npm
+        CGO_ENABLED: '1'
+      build-args:
+        - --share=network
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - .git
+          - .flatpak-builder
+          - build/bin
+          - build/flatpak/app
+          - build/flatpak/repo
+          - frontend/node_modules
+          # flatpak-github-actions' build and repo dirs (in the source root)
+          - flatpak_app
+          - repo
+    build-commands:
+      - sh build/flatpak/build.sh
