@@ -7,6 +7,7 @@ import (
 	"image/png"
 	"io"
 
+	"sheetsmith/internal/export/density"
 	"sheetsmith/internal/layout"
 	"sheetsmith/internal/params"
 	"sheetsmith/internal/render"
@@ -76,8 +77,13 @@ func init() {
 			dpiSpec("300"),
 			params.Toggle("transparent", "Transparent background", false),
 		}},
-		encode: func(w io.Writer, img image.Image, _ params.Values) error {
-			return (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(w, img)
+		encode: func(w io.Writer, img image.Image, v params.Values) error {
+			// Record the resolution (pHYs) so other apps open the page at its real size.
+			mw := density.NewPNGWriter(w, pxPerPt(v)*72)
+			if err := (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(mw, img); err != nil {
+				return err
+			}
+			return mw.Flush()
 		},
 	})
 	Register(30, rasterExporter{
@@ -87,7 +93,12 @@ func init() {
 		}},
 		opaque: true,
 		encode: func(w io.Writer, img image.Image, v params.Values) error {
-			return jpeg.Encode(w, img, &jpeg.Options{Quality: v.Int("quality", 92)})
+			// Record the resolution (JFIF density) so other apps open the page at its real size.
+			mw := density.NewJPEGWriter(w, pxPerPt(v)*72)
+			if err := jpeg.Encode(mw, img, &jpeg.Options{Quality: v.Int("quality", 92)}); err != nil {
+				return err
+			}
+			return mw.Flush()
 		},
 	})
 }
