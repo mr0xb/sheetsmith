@@ -13,6 +13,7 @@
   import Icon from './Icon.svelte'
   import Menu from './Menu.svelte'
   import StickerImage from './StickerImage.svelte'
+  import { textUI } from '../lib/text.svelte'
 
   const PAD = 64
   const GAP = 48 // between pages, screen px
@@ -318,6 +319,7 @@
               style="left:{cell.rect.x * z}px; top:{cell.rect.y * z}px; width:{cell.rect.w * z}px; height:{cell.rect.h * z}px; --r:{radius(cell)}; {moving ? `transform: translate(${move!.dx}px, ${move!.dy}px)` : ''}"
               onpointerdown={(e) => onCellDown(e, cell, s)}
               onclick={() => onCellClick(cell, s)}
+              ondblclick={() => s?.text && textUI.focus()}
               oncontextmenu={(e) => onContext(e, s)}
               role="button"
               tabindex="-1"

@@ -54,6 +54,9 @@ type Sticker struct {
 	// Size nil = the layout's default size; Pos nil = placed automatically.
 	Size *Size `json:"size,omitempty"`
 	Pos  *Pos  `json:"pos,omitempty"`
+	// Text is the sticker's text layer. Text stickers have Text and no
+	// Source; an image sticker with Text gets the text drawn over it.
+	Text *render.Text `json:"text,omitempty"`
 }
 
 // Size is a sticker's own size in points.
@@ -126,6 +129,9 @@ func (d *Document) Normalize() {
 		seen[s.ID] = true
 		s.Transform = params.Normalize(render.TransformSpecs(), s.Transform)
 		s.Adjustments = adjust.Normalize(s.Adjustments)
+		if s.Text != nil {
+			s.Text.Normalize()
+		}
 		if s.Size != nil && (s.Size.W <= 0 || s.Size.H <= 0) {
 			s.Size = nil
 		}
@@ -143,6 +149,7 @@ func (d *Document) Clone() *Document {
 		cs := *s
 		cs.Transform = s.Transform.Clone()
 		cs.Adjustments = adjust.Clone(s.Adjustments, false)
+		cs.Text = s.Text.Clone()
 		if s.Size != nil {
 			sz := *s.Size
 			cs.Size = &sz

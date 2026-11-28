@@ -2,8 +2,8 @@
 // generates frontend/wailsjs/go/main/App.{js,d.ts}; calling through
 // window.go directly keeps the frontend buildable without that step.
 import type {
-  AboutInfo, AdjustmentInstance, Capabilities, ExportResult, ImportResult, LayoutConfig, Page, Preset, Printer, PrintResult, PrintSettings, Values,
-  View,
+  AboutInfo, AdjustmentInstance, Capabilities, ExportResult, ImportResult, LayoutConfig, Page, Preset, Printer, PrintResult, PrintSettings,
+  TextLayer, TextOptions, Values, View,
 } from './types'
 import { debugLog } from './debuglog.svelte'
 
@@ -81,6 +81,10 @@ export const api = {
   deleteTemplate: (id: string) => call<Capabilities>('DeleteTemplate', id),
   pickFile: (title: string, exts: string[]) => call<string>('PickFile', title, exts),
   showInFolder: (path: string) => call<void>('ShowInFolder', path),
+
+  textOptions: () => call<TextOptions>('TextOptions'),
+  addText: (startCell: number) => call<ImportResult>('AddText', startCell),
+  setText: (id: string, t: TextLayer, continuous: boolean) => call<View>('SetText', id, t, continuous),
 
   /** UI preferences from settings.json in the config directory; null before the first save. */
   loadSettings: () => call<Record<string, unknown> | null>('LoadSettings'),

@@ -143,6 +143,18 @@ test against another server that serves the same JSON.
     own size and settings, applied before the turn.
   - *Free placement*: drag stickers anywhere and resize them with the corner handle.
   - Cell shapes: rectangle, rounded, circle/ellipse, hexagon. **Bleed** for every layout.
+- **Text stickers**: captions, name and address labels. **Sticker › Add Text**
+  (T, or the T button in the tool strip) puts one in the next empty cell;
+  double-click it to edit. The *Text* panel sets the text (several lines),
+  font (the bundled Go fonts plus every font installed on the computer),
+  bold/italic, color, alignment (horizontal and vertical), line spacing,
+  padding and an outline. *Size* is fixed, *Shrink to fit* (keeps the size
+  unless the text is too long for the cell) or *Fill cell*; long lines wrap.
+  Text is drawn from the font outlines at the output resolution, so it's as
+  sharp as the printer allows, and background, border, rotation and die-cut
+  outlines work as for images. A project that uses a font the computer
+  doesn't have shows a warning and prints with Go instead; characters a
+  font lacks come from fallback fonts.
 - **Per-sticker editing**: placement (fit, zoom, pan, rotation, flip, background,
   border on/off with color and width, following the cell shape)
 - **Die-cut outlines**: a backing in any color that follows the artwork's shape
@@ -225,7 +237,10 @@ internal/
   adjust/                adjustments, one file each, plus helpers
   layout/                page sizes and layouts (grid, honeycomb, templates, pack/free)
   render/                sticker -> cell pixels (transform, adjustments, shape mask),
-                         die-cut outlines (diecut.go) and contour tracing (contour.go)
+                         die-cut outlines (diecut.go), contour tracing (contour.go)
+                         and text layers drawn from font outlines (text.go)
+  fonts/                 font discovery: bundled Go fonts + system font folders,
+                         family/style lookup with fallbacks
   export/                exporters (pdf, raster, svg, dxf), cut geometry (geom.go),
                          marks; pdfdoc/ minimal PDF writer + sRGB ICC profile;
                          density/ DPI metadata for PNG (pHYs) and JPEG (JFIF)

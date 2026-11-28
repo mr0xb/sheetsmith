@@ -65,6 +65,24 @@ type Request struct {
 	Transform   params.Values
 	Adjustments []adjust.Instance
 	Quality     Quality
+	// Text, if set, is drawn over the source image (or on its own for text
+	// stickers, which have no Source).
+	Text *Text
+}
+
+// sourceImage treats a typed nil (e.g. a nil *image.NRGBA) as no image.
+func sourceImage(img image.Image) image.Image {
+	switch s := img.(type) {
+	case *image.NRGBA:
+		if s == nil {
+			return nil
+		}
+	case *image.RGBA:
+		if s == nil {
+			return nil
+		}
+	}
+	return img
 }
 
 // PixelSize returns the output size of the cell at PxPerPt.
@@ -74,7 +92,7 @@ func (r Request) PixelSize() (int, int) {
 }
 
 // RenderCell renders a sticker into a new image covering its cell plus
-// bleed. The order is: place the image, adjust it, then either build the
+// bleed. The order is: place the image (and draw any text), adjust it, then either build the
 // die-cut backing or clip to the cell shape, put the background fill
 // underneath, and draw the border on top.
 func RenderCell(req Request) *image.NRGBA {
@@ -123,10 +141,11 @@ func renderCell(req Request, wantCut bool) (*image.NRGBA, []float32) {
 	}
 
 	dst := image.NewRGBA(image.Rect(0, 0, w, h))
-	if req.Source != nil {
+	// Compose against the cut size so bleed only reveals more of the image.
+	cw, ch := req.Cell.Rect.W*req.PxPerPt-2*inset, req.Cell.Rect.H*req.PxPerPt-2*inset
+	if src := sourceImage(req.Source); src != nil {
+		req.Source = src
 		sb := req.Source.Bounds()
-		// Compose against the cut size so bleed only reveals more of the image.
-		cw, ch := req.Cell.Rect.W*req.PxPerPt-2*inset, req.Cell.Rect.H*req.PxPerPt-2*inset
 		m := placement(float64(sb.Dx()), float64(sb.Dy()), cw, ch, t)
 		m = mul(f64.Aff3{1, 0, bpx + inset, 0, 1, bpx + inset}, m)
 		m = mul(m, f64.Aff3{1, 0, -float64(sb.Min.X), 0, 1, -float64(sb.Min.Y)}) // non-zero source origins
@@ -135,6 +154,9 @@ func renderCell(req Request, wantCut bool) (*image.NRGBA, []float32) {
 			interp = draw.CatmullRom
 		}
 		interp.Transform(dst, m, req.Source, sb, draw.Over, nil)
+	}
+	if req.Text != nil {
+		drawText(dst, req.Text, t, bpx+inset, cw, ch, req.PxPerPt)
 	}
 
 	out := toNRGBA(dst)

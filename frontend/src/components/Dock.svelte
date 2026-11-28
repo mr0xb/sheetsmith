@@ -2,6 +2,7 @@
 <script lang="ts">
   import { bottomPanel as Bottom, panels, tabs } from '../lib/panels'
   import { app } from '../lib/state.svelte'
+  import { textUI } from '../lib/text.svelte'
   import Icon from './Icon.svelte'
 
   let tab = $state<'sticker' | 'sheet'>('sheet')
@@ -14,6 +15,11 @@
       tab = 'sheet'
       userPicked = false
     }
+  })
+
+  // Editing text (double-click a text sticker) needs the Sticker tab.
+  $effect(() => {
+    if (textUI.focusRequest) tab = 'sticker'
   })
 
   // The Stickers list takes a share of the dock's height (not a fixed size),

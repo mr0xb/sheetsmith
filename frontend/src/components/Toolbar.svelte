@@ -15,6 +15,7 @@
   ]
   const sticker: { cmd: string; icon: IconName }[] = [
     { cmd: 'file.import', icon: 'import' },
+    { cmd: 'sticker.addText', icon: 'type' },
     { cmd: 'sticker.duplicate', icon: 'copy-plus' },
     { cmd: 'sticker.rotateLeft', icon: 'rotate-ccw' },
     { cmd: 'sticker.rotateRight', icon: 'rotate-cw' },

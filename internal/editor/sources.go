@@ -44,7 +44,10 @@ type sourceCache struct {
 }
 
 func newSourceCache(onChange func()) *sourceCache {
-	return &sourceCache{items: map[string]*source{}, sem: make(chan struct{}, 4), onChange: onChange}
+	// The empty path is "no image" (text stickers): always ready, no pixels.
+	none := &source{done: make(chan struct{})}
+	close(none.done)
+	return &sourceCache{items: map[string]*source{"": none}, sem: make(chan struct{}, 4), onChange: onChange}
 }
 
 // get returns the source, starting a load if needed. It does not block.

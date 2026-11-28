@@ -158,6 +158,7 @@ func previewKey(s *document.Sticker, cell layout.Cell, status string) string {
 	_ = enc.Encode(s.Source)
 	_ = enc.Encode(s.Transform)
 	_ = enc.Encode(s.Adjustments)
+	_ = enc.Encode(s.Text)
 	_ = enc.Encode(cell.Rect.W)
 	_ = enc.Encode(cell.Rect.H)
 	_ = enc.Encode(cell.Shape)
@@ -543,6 +544,7 @@ func (e *Editor) Duplicate(id string, fill bool) (View, error) {
 			c.Pos = nil
 			c.Transform = s.Transform.Clone()
 			c.Adjustments = adjust.Clone(s.Adjustments, true)
+			c.Text = s.Text.Clone()
 			if s.Size != nil {
 				sz := *s.Size
 				c.Size = &sz
@@ -635,6 +637,7 @@ func (e *Editor) Preview(ctx context.Context, id string, pxPerPt float64) ([]byt
 	snap := *s
 	snap.Transform = s.Transform.Clone()
 	snap.Adjustments = adjust.Clone(s.Adjustments, false)
+	snap.Text = s.Text.Clone()
 	cell := cellFor(cells, s.Cell)
 	e.mu.Unlock()
 
@@ -652,7 +655,7 @@ func (e *Editor) Preview(ctx context.Context, id string, pxPerPt float64) ([]byt
 
 	img := render.RenderCell(render.Request{
 		Source: src.proxy, Cell: cell, PxPerPt: pxPerPt,
-		Transform: snap.Transform, Adjustments: snap.Adjustments, Quality: render.Preview,
+		Transform: snap.Transform, Adjustments: snap.Adjustments, Text: snap.Text, Quality: render.Preview,
 	})
 	var buf bytes.Buffer
 	if err := (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(&buf, img); err != nil {
@@ -682,6 +685,7 @@ func (e *Editor) CutPreview(ctx context.Context, id string) (string, error) {
 	snap := *s
 	snap.Transform = s.Transform.Clone()
 	snap.Adjustments = adjust.Clone(s.Adjustments, false)
+	snap.Text = s.Text.Clone()
 	cell := cellFor(cells, s.Cell)
 	e.mu.Unlock()
 	if !snap.Transform.Bool("dieCut", false) {
@@ -700,7 +704,7 @@ func (e *Editor) CutPreview(ctx context.Context, id string) (string, error) {
 	e.pmu.Unlock()
 	loops, _ := render.CutContour(render.Request{
 		Source: src.proxy, Cell: cell, PxPerPt: 1.5,
-		Transform: snap.Transform, Adjustments: snap.Adjustments, Quality: render.Preview,
+		Transform: snap.Transform, Adjustments: snap.Adjustments, Text: snap.Text, Quality: render.Preview,
 	})
 	d := export.PolyPath(loops).SVGData()
 	e.pmu.Lock()
@@ -781,7 +785,7 @@ func (e *Editor) Export(ctx context.Context, exporterID string, v params.Values,
 			}
 			return render.RenderCell(render.Request{
 				Source: img, Cell: cell, PxPerPt: pxPerPt,
-				Transform: s.Transform, Adjustments: s.Adjustments, Quality: render.Print,
+				Transform: s.Transform, Adjustments: s.Adjustments, Text: s.Text, Quality: render.Print,
 			}), nil
 		}}
 		if s.Transform.Bool("dieCut", false) {
@@ -793,7 +797,7 @@ func (e *Editor) Export(ctx context.Context, exporterID string, v params.Values,
 				}
 				loops, _ := render.CutContour(render.Request{
 					Source: src.proxy, Cell: cell, PxPerPt: cutContourRes,
-					Transform: s.Transform, Adjustments: s.Adjustments, Quality: render.Print,
+					Transform: s.Transform, Adjustments: s.Adjustments, Text: s.Text, Quality: render.Print,
 				})
 				return export.PolyPath(loops), nil
 			}
