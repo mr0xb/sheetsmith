@@ -56,15 +56,59 @@ jobs:
           go vet -tags webkit2_41 ./...
           cd frontend && npm run check
 
-  # --- JOB 2: Pick the release version (Runs only on push to main) ---
+  # --- JOB 2: Skip check (Runs only on push to main) ---
+  # Finds the PR the pushed commit came from and skips the version bump,
+  # builds and release when the PR has the 'skip-build' label or its
+  # description says skip-build. HTML comments are stripped first, so the
+  # hint in the PR template does not count.
+  skip-check:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - name: Check PR for skip-build label or description
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PR=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" \
+            --jq '[.[] | select(.merged_at != null)][0] // empty')
+          if [ -z "$PR" ]; then
+            echo "No merged PR for ${{ github.sha }}; not skipping."
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          NUM=$(jq -r '.number' <<<"$PR")
+          HAS_LABEL=$(jq -r '[.labels[].name] | index("skip-build") != null' <<<"$PR")
+          BODY=$(jq -r '.body // ""' <<<"$PR" | perl -0pe 's/<!--.*?-->//gs')
+
+          SKIP=false
+          if [ "$HAS_LABEL" = "true" ]; then
+            echo "PR #$NUM has the skip-build label."
+            SKIP=true
+          elif grep -Eiq '(^|[^[:alnum:]_-])skip-build([^[:alnum:]_-]|$)' <<<"$BODY"; then
+            echo "PR #$NUM description contains skip-build."
+            SKIP=true
+          else
+            echo "PR #$NUM: no skip-build label or description; building."
+          fi
+          echo "skip=$SKIP" >> "$GITHUB_OUTPUT"
+
+  # --- JOB 3: Pick the release version (Runs only on push to main) ---
   # If v<VERSION> is not tagged yet, it is released as-is (the first release,
   # a manual edit, or a release whose build failed). Otherwise VERSION is
   # bumped and committed back to main: patch by default, or minor/major when
   # the pushed commit message (for a merge, the PR title) contains
   # "#minor" or "#major".
   version:
-    needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: skip-check
+    if: needs.skip-check.outputs.skip != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -114,7 +158,7 @@ jobs:
           echo "version=$NEXT" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-  # --- JOB 3: Native build per OS (Runs only on push to main) ---
+  # --- JOB 4: Native build per OS (Runs only on push to main) ---
   # Wails v2 needs CGO + native toolkits, so each OS is built on its own runner.
   build:
     needs: version
@@ -187,7 +231,7 @@ jobs:
           name: sheetsmith-${{ matrix.suffix }}
           path: dist/*
 
-  # --- JOB 4: .rpm and .deb from the Linux binary (Runs only on push to main) ---
+  # --- JOB 5: .rpm and .deb from the Linux binary (Runs only on push to main) ---
   # Repackages the binary the build job made, with the desktop entry,
   # AppStream metainfo, MIME type and icons from build/linux/ (see
   # build/linux/nfpm.yaml), then checks the .deb installs on this runner.
@@ -237,7 +281,7 @@ jobs:
           name: sheetsmith-linux-packages
           path: dist/*
 
-  # --- JOB 5: Flatpak bundle (Runs only on push to main) ---
+  # --- JOB 6: Flatpak bundle (Runs only on push to main) ---
   # Builds Go + Svelte from source on the GNOME 51 runtime, the last one
   # with WebKitGTK 4.1 (see the manifest). The container needs --privileged
   # for flatpak-builder's sandbox.
@@ -274,7 +318,7 @@ jobs:
           name: sheetsmith-linux-flatpak
           path: sheetsmith-linux-x86_64.flatpak
 
-  # --- JOB 6: Publish a single release with all binaries and packages ---
+  # --- JOB 7: Publish a single release with all binaries and packages ---
   release:
     needs: [version, build, linux-packages, flatpak]
     runs-on: ubuntu-latest
