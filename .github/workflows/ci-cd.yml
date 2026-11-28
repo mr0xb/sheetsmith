@@ -1,0 +1,97 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # --- JOB 1: Lint and Test (Runs on every push or PR) ---
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-lock: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: |
+          make deps
+          cd frontend && npm install 
+
+      - name: Run Go Tests
+        run: make test
+
+      - name: Run Linting (Go and Svelte)
+        run: |
+          go vet ./...
+          cd frontend && npx svelte-check
+
+  # --- JOB 2: Multi-Platform Build & Release (Runs only on push to main) ---
+  release:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - os: linux
+            goos: linux
+            goarch: amd64
+            suffix: linux-amd64
+          - os: windows
+            goos: windows
+            goarch: amd64
+            suffix: windows-amd64.exe
+          - os: macos
+            goos: darwin
+            goarch: amd64
+            suffix: macos-amd64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-lock: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Wails & Deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.0-dev || sudo apt-get install -y libwebkit2gtk-4.1-dev
+          go install github.com/wailsapp/wails/v2/cmd/wails@latest
+
+      - name: Build Binary (Cross-Compiled)
+        run: |
+          # We use the matrix variables to force the correct OS and Architecture
+          GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} wails build -target=${{ matrix.os }}
+          
+          # Rename the output so we can distinguish them in the release upload
+          mv build/bin/sheetsmith build/bin/sheetsmith-${{ matrix.suffix }}
+
+      - name: Prepare Release Tag
+        id: tag
+        run: echo "tag=v$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
+
+      - name: Create/Update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          name: Release ${{ steps.tag.outputs.tag }}
+          files: |
+            build/bin/sheetsmith-${{ matrix.suffix }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

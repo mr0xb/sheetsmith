@@ -1,0 +1,74 @@
+// Typed access to the Go methods bound by Wails (app.go). Wails also
+// generates frontend/wailsjs/go/main/App.{js,d.ts}; calling through
+// window.go directly keeps the frontend buildable without that step.
+import type {
+  AboutInfo, AdjustmentInstance, Capabilities, ExportResult, ImportResult, LayoutConfig, Page, Preset, Values, View,
+} from './types'
+
+type Fn = (...args: any[]) => Promise<any>
+
+function call<T>(method: string, ...args: unknown[]): Promise<T> {
+  const app = (window as any).go?.main?.App as Record<string, Fn> | undefined
+  if (!app?.[method]) {
+    return Promise.reject(new Error(`Backend method ${method} is unavailable (run with "wails dev")`))
+  }
+  return app[method](...args)
+}
+
+export const api = {
+  capabilities: () => call<Capabilities>('Capabilities'),
+  about: () => call<AboutInfo>('About'),
+  state: () => call<View>('State'),
+  newDocument: () => call<View>('NewDocument'),
+  openProject: () => call<View>('OpenProject'),
+  saveProject: () => call<View>('SaveProject'),
+  saveProjectAs: () => call<View>('SaveProjectAs'),
+  undo: () => call<View>('Undo'),
+  redo: () => call<View>('Redo'),
+
+  importDialog: (startCell: number) => call<ImportResult>('ImportDialog', startCell),
+  importPaths: (paths: string[], startCell: number) => call<ImportResult>('ImportPaths', paths, startCell),
+  importData: (name: string, base64: string, startCell: number) => call<ImportResult>('ImportData', name, base64, startCell),
+  importURL: (url: string, startCell: number) => call<ImportResult>('ImportURL', url, startCell),
+
+  setPage: (p: Page, continuous: boolean) => call<View>('SetPage', p, continuous),
+  setLayout: (cfg: LayoutConfig, continuous: boolean) => call<View>('SetLayout', cfg, continuous),
+  setTransform: (id: string, v: Values, continuous: boolean) => call<View>('SetTransform', id, v, continuous),
+  setAdjustments: (id: string, stack: AdjustmentInstance[], continuous: boolean) =>
+    call<View>('SetAdjustments', id, stack, continuous),
+  newAdjustment: (type: string) => call<AdjustmentInstance>('NewAdjustment', type),
+
+  rename: (id: string, name: string) => call<View>('Rename', id, name),
+  moveSticker: (id: string, cell: number) => call<View>('MoveSticker', id, cell),
+  removeStickers: (ids: string[]) => call<View>('RemoveStickers', ids),
+  duplicate: (id: string, fill: boolean) => call<View>('Duplicate', id, fill),
+  autoArrange: () => call<View>('AutoArrange'),
+  copySettings: (from: string, to: string[], transform: boolean, adjustments: boolean) =>
+    call<View>('CopySettings', from, to, transform, adjustments),
+
+  export: (exporterId: string, v: Values) => call<ExportResult>('Export', exporterId, v),
+  print: (v: Values) => call<ExportResult>('Print', v),
+
+  addPage: () => call<View>('AddPage'),
+  removePage: (page: number) => call<View>('RemovePage', page),
+  removeEmptyPages: () => call<View>('RemoveEmptyPages'),
+  setStickerSize: (id: string, w: number, h: number, continuous: boolean) =>
+    call<View>('SetStickerSize', id, w, h, continuous),
+  setStickerPos: (id: string, x: number, y: number, page: number, continuous: boolean) =>
+    call<View>('SetStickerPos', id, x, y, page, continuous),
+
+  listPresets: () => call<Preset[]>('ListPresets'),
+  savePreset: (name: string, stack: AdjustmentInstance[]) => call<Preset[]>('SavePreset', name, stack),
+  deletePreset: (name: string) => call<Preset[]>('DeletePreset', name),
+  applyPreset: (ids: string[], name: string, append: boolean) => call<View>('ApplyPreset', ids, name, append),
+
+  saveTemplate: (name: string) => call<Capabilities>('SaveTemplate', name),
+  deleteTemplate: (id: string) => call<Capabilities>('DeleteTemplate', id),
+  pickFile: (title: string, exts: string[]) => call<string>('PickFile', title, exts),
+  showInFolder: (path: string) => call<void>('ShowInFolder', path),
+}
+
+/** URL of a sticker preview rendered by Go at `scale` pixels per point. */
+export function previewURL(id: string, key: string, scale: number): string {
+  return `/preview/${encodeURIComponent(id)}?s=${scale}&k=${key}`
+}

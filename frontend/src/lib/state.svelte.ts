@@ -1,0 +1,308 @@
+// Global application state (Svelte 5 runes). The Go editor is the source of
+// truth: every action calls the backend and replaces `view` with the result.
+// Continuous edits (slider drags) update `view` optimistically and are sent
+// through a latest-only queue so the UI never waits on the backend.
+import { EventsOn } from '../../wailsjs/runtime/runtime'
+import { api } from './api'
+import type { AdjustmentInstance, Capabilities, LayoutConfig, Page, Preset, Sticker, Values, View } from './types'
+import { unitById } from './units'
+
+export type Theme = 'dark' | 'light' | 'system'
+export type Tool = 'select' | 'hand'
+
+export interface Toast {
+  id: number
+  kind: 'info' | 'success' | 'error'
+  text: string
+  action?: { label: string; run: () => void }
+}
+
+interface Prefs {
+  theme: Theme
+  unit: string
+  dockWidth: number
+  /** Share of the dock's height given to the Stickers list (0..1). */
+  layersRatio: number
+  collapsed: Record<string, boolean>
+  lastExporter: string
+  exportValues: Record<string, Values>
+}
+
+const PREFS_KEY = 'sheetsmith.prefs.v1'
+const defaultPrefs: Prefs = {
+  theme: 'dark', unit: 'in', dockWidth: 320, layersRatio: 0.28, collapsed: {}, lastExporter: 'pdf', exportValues: {},
+}
+
+function loadPrefs(): Prefs {
+  try {
+    return { ...defaultPrefs, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') }
+  } catch {
+    return { ...defaultPrefs }
+  }
+}
+
+export const ZOOM_MIN = 0.1
+export const ZOOM_MAX = 8
+
+class AppState {
+  caps = $state<Capabilities | null>(null)
+  view = $state<View | null>(null)
+  selection = $state<string[]>([])
+  primaryId = $state<string | null>(null)
+  zoom = $state(1) // screen px per point
+  tool = $state<Tool>('select')
+  busy = $state<string | null>(null)
+  progress = $state<{ done: number; total: number } | null>(null)
+  toasts = $state<Toast[]>([])
+  prefs = $state<Prefs>(loadPrefs())
+  exportOpen = $state(false)
+  urlOpen = $state(false)
+  aboutOpen = $state(false)
+  presets = $state<Preset[]>([])
+  /** Incremented to ask the canvas to zoom-to-fit. */
+  fitRequest = $state(0)
+  systemDark = $state(true)
+
+  primary: Sticker | null = $derived(this.view?.stickers.find((s) => s.id === this.primaryId) ?? null)
+  selected: Sticker[] = $derived(this.view?.stickers.filter((s) => this.selection.includes(s.id)) ?? [])
+  unit = $derived(unitById(this.prefs.unit))
+  resolvedTheme: 'dark' | 'light' = $derived(
+    this.prefs.theme === 'system' ? (this.systemDark ? 'dark' : 'light') : this.prefs.theme,
+  )
+  title = $derived.by(() => {
+    const p = this.view?.filePath
+    const name = p ? p.split(/[\\/]/).pop()!.replace(/\.sheetsmith$/, '') : 'Untitled'
+    return name + (this.view?.dirty ? ' •' : '')
+  })
+
+  private toastSeq = 0
+  private pending = new Map<string, () => Promise<View>>()
+  private inflight = new Set<string>()
+
+  async init() {
+    $effect.root(() => {
+      $effect(() => {
+        document.documentElement.dataset.theme = this.resolvedTheme
+      })
+      $effect(() => {
+        localStorage.setItem(PREFS_KEY, JSON.stringify(this.prefs))
+      })
+    })
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    this.systemDark = mq.matches
+    mq.addEventListener('change', (e) => (this.systemDark = e.matches))
+
+    try {
+      this.caps = await api.capabilities()
+      this.apply(await api.state())
+      this.presets = await api.listPresets()
+    } catch (e) {
+      this.error(e)
+    }
+    EventsOn('sources-changed', () => this.refresh())
+    EventsOn('export-progress', (p: { done: number; total: number }) => (this.progress = p))
+  }
+
+  // ---- plumbing ----
+
+  apply(v: View) {
+    this.view = v
+    const ids = new Set(v.stickers.map((s) => s.id))
+    if (this.selection.some((id) => !ids.has(id))) {
+      this.selection = this.selection.filter((id) => ids.has(id))
+    }
+    if (this.primaryId && !ids.has(this.primaryId)) this.primaryId = this.selection[0] ?? null
+  }
+
+  async refresh() {
+    try {
+      this.apply(await api.state())
+    } catch (e) {
+      this.error(e)
+    }
+  }
+
+  /** Run a discrete backend action that returns a View. */
+  async act(fn: () => Promise<View>): Promise<View | null> {
+    try {
+      const v = await fn()
+      this.apply(v)
+      return v
+    } catch (e) {
+      this.error(e)
+      return null
+    }
+  }
+
+  /** Latest-only queue: while a call for `key` is in flight, only the newest
+   * follow-up is kept, and stale responses are not applied. */
+  private queue(key: string, fn: () => Promise<View>) {
+    if (this.inflight.has(key)) {
+      this.pending.set(key, fn)
+      return
+    }
+    this.inflight.add(key)
+    fn()
+      .then((v) => {
+        if (!this.pending.has(key)) this.apply(v)
+      })
+      .catch((e) => {
+        this.error(e)
+        this.refresh()
+      })
+      .finally(() => {
+        this.inflight.delete(key)
+        const next = this.pending.get(key)
+        if (next) {
+          this.pending.delete(key)
+          this.queue(key, next)
+        }
+      })
+  }
+
+  toast(text: string, kind: Toast['kind'] = 'info', action?: Toast['action']) {
+    const id = ++this.toastSeq
+    this.toasts.push({ id, kind, text, action })
+    setTimeout(() => this.dismiss(id), kind === 'error' ? 8000 : 4000)
+  }
+
+  dismiss(id: number) {
+    this.toasts = this.toasts.filter((t) => t.id !== id)
+  }
+
+  error(e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e)
+    console.error(e)
+    this.toast(msg, 'error')
+  }
+
+  // ---- selection ----
+
+  select(id: string | null, mode: 'replace' | 'toggle' | 'add' = 'replace') {
+    if (id === null) {
+      this.selection = []
+      this.primaryId = null
+      return
+    }
+    if (mode === 'replace') this.selection = [id]
+    else if (mode === 'toggle' && this.selection.includes(id)) {
+      this.selection = this.selection.filter((s) => s !== id)
+      if (this.primaryId === id) this.primaryId = this.selection.at(-1) ?? null
+      return
+    } else if (!this.selection.includes(id)) this.selection = [...this.selection, id]
+    this.primaryId = id
+  }
+
+  selectAll() {
+    this.selection = this.view?.stickers.map((s) => s.id) ?? []
+    this.primaryId = this.selection[0] ?? null
+  }
+
+  // ---- edits ----
+
+  setPage(p: Page, continuous = false) {
+    if (this.view) this.view.page = p
+    this.queue('page', () => api.setPage(p, continuous))
+  }
+
+  setLayout(cfg: LayoutConfig, continuous = false) {
+    if (this.view) this.view.layout = cfg
+    this.queue('layout', () => api.setLayout(cfg, continuous))
+  }
+
+  setTransform(id: string, values: Values, continuous = false) {
+    const s = this.view?.stickers.find((s) => s.id === id)
+    if (s) s.transform = values
+    this.queue('transform:' + id, () => api.setTransform(id, values, continuous))
+  }
+
+  setAdjustments(id: string, stack: AdjustmentInstance[], continuous = false) {
+    const s = this.view?.stickers.find((s) => s.id === id)
+    if (s) s.adjustments = stack
+    this.queue('adjust:' + id, () => api.setAdjustments(id, $state.snapshot(stack), continuous))
+  }
+
+  setStickerSize(id: string, w: number, h: number, continuous = false) {
+    const s = this.view?.stickers.find((s) => s.id === id)
+    if (s) s.size = w > 0 && h > 0 ? { w, h } : undefined
+    this.queue('size:' + id, () => api.setStickerSize(id, w, h, continuous))
+  }
+
+  setStickerPos(id: string, x: number, y: number, page: number, continuous = false) {
+    const s = this.view?.stickers.find((s) => s.id === id)
+    if (s) s.pos = { x, y, page }
+    this.queue('pos:' + id, () => api.setStickerPos(id, x, y, page, continuous))
+  }
+
+  /** The current layout's info (params, arrange mode). */
+  get layoutInfo() {
+    return this.caps?.layouts.find((l) => l.id === this.view?.layout.type)
+  }
+
+  async importFiles(startCell = -1, paths?: string[]) {
+    await this.importWith(() => (paths ? api.importPaths(paths, startCell) : api.importDialog(startCell)))
+  }
+
+  /** Imports from the clipboard: image data, or a web address of an image. */
+  async paste(e: ClipboardEvent) {
+    const data = e.clipboardData
+    if (!data) return
+    const file = [...data.files].find((f) => f.type.startsWith('image/') || /\.(svg|ai|pdf|psd|heic|avif)$/i.test(f.name))
+    if (file) {
+      e.preventDefault()
+      const b64 = await new Promise<string>((resolve, reject) => {
+        const r = new FileReader()
+        r.onload = () => resolve(String(r.result).split(',')[1] ?? '')
+        r.onerror = () => reject(r.error)
+        r.readAsDataURL(file)
+      })
+      const name = file.name && file.name !== 'image.png' ? file.name : `pasted.${file.type.split('/')[1] || 'png'}`
+      this.busy = 'Importing pasted image…'
+      await this.importWith(() => api.importData(name, b64, -1))
+      this.busy = null
+      return
+    }
+    const text = data.getData('text/plain').trim()
+    if (/^https?:\/\/\S+$/i.test(text)) {
+      e.preventDefault()
+      await this.importURL(text)
+    }
+  }
+
+  async importURL(url: string) {
+    this.busy = 'Downloading image…'
+    try {
+      await this.importWith(() => api.importURL(url, -1))
+    } finally {
+      this.busy = null
+    }
+  }
+
+  private async importWith(fn: () => Promise<import('./types').ImportResult>) {
+    try {
+      const res = await fn()
+      this.apply(res.view)
+      if (res.added?.length) {
+        this.selection = res.added
+        this.primaryId = res.added[0]
+        const off = res.view.stickers.filter((s) => res.added.includes(s.id) && !s.onSheet).length
+        if (off) this.toast(`${off} image(s) didn't fit on the sheet. Add rows/columns or see Layers.`, 'info')
+      }
+      for (const s of res.skipped ?? []) this.toast(`Skipped ${s}`, 'error')
+    } catch (e) {
+      this.error(e)
+    }
+  }
+
+  removeSelected() {
+    if (this.selection.length) this.act(() => api.removeStickers($state.snapshot(this.selection)))
+  }
+
+  // ---- view ----
+
+  setZoom(z: number) {
+    this.zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z))
+  }
+}
+
+export const app = new AppState()

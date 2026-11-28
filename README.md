@@ -1,0 +1,204 @@
+# Sheetsmith
+
+A desktop app for laying out images on a printable sheet (stickers, labels,
+photo prints). Import images, arrange them in a grid on a paper size, adjust
+each sticker independently (color, light, effects, placement), and export a
+print-ready PDF with optional cut lines.
+
+Go + [Wails v2](https://wails.io) backend, Svelte 5 frontend. Frameless window
+with a custom title bar, dark/light/system themes.
+
+## Quick start (Fedora)
+
+```sh
+make deps        # one time: WebKitGTK + GTK dev packages (sudo)
+make dev         # run with hot reload
+make build       # release binary -> build/bin/sheetsmith
+```
+
+No WebKit yet? `make browserdev` runs the same UI and Go backend in your
+browser at http://127.0.0.1:34115 (native dialogs are unavailable there;
+drag files in once in the desktop app).
+
+`make test` runs the Go tests; `make check` adds vet and the Svelte type check.
+
+### Versioning
+
+The version lives in `VERSION`. `make dev`/`make build` stamp it into the
+binary along with a build number (the git commit count, or a UTC timestamp
+outside a git checkout), the commit and the build date. All of it appears in
+**Help › About**, which also links to
+[github.com/mr0xb/sheetsmith](https://github.com/mr0xb/sheetsmith). Bump
+`VERSION` (and `productVersion` in `wails.json` for Windows/macOS bundles)
+when releasing. The app icon is `build/appicon.png`, rendered from `build/logo.svg`.
+
+## Features
+
+- **Formats**: JPEG (auto-rotated from EXIF), PNG, WebP, BMP, TIFF, GIF,
+  HEIC/HEIF (iPhone), AVIF, Photoshop PSD/PSB (flattened image), PDF,
+  Adobe Illustrator `.ai`, and SVG/SVGZ. Mislabeled files (a JPEG named
+  `.heic`) are detected by content.
+- **Importing**: file dialog, drag & drop (onto a specific cell), **paste**
+  (Ctrl+V an image or an image link), and **File › Import from Web Address**.
+  Pasted/downloaded images are saved under `~/.config/sheetsmith/imports`. PDF/AI render through PDFium compiled
+  to WebAssembly; SVG through a pure-Go rasterizer. Vector files are
+  rasterized at print resolution, no system libraries are needed, and
+  transparency is kept. If a file is only partly supported (e.g. SVG text,
+  extra PDF pages), it still imports and the UI shows a warning explaining what
+  was skipped.
+- **Pages**: US Letter/Legal/Tabloid, A3–A6, B5, photo sizes, Super B, custom;
+  portrait/landscape; as many sheets as you need (new pages are added when one fills up).
+- **Layouts**:
+  - *Grid*: rows × columns or fixed sticker size, optional brick offset.
+  - *Honeycomb*: circles or hexagons (pointy or flat top).
+  - *Label sheet template*: Avery 5160/8160, 5163/8163, 5164/8164, 5167/8167,
+    L7160, L7163. Picking one sets the paper size. *Custom measurements* lets
+    you enter any sheet's numbers (from Word's Label Options › Details) and save
+    it as your own template.
+  - *Auto-pack*: every sticker keeps its own size and aspect ratio and is packed
+    to save paper, spilling onto new pages.
+  - *Free placement*: drag stickers anywhere and resize them with the corner handle.
+  - Cell shapes: rectangle, rounded, circle/ellipse, hexagon. **Bleed** for every layout.
+- **Per-sticker editing**: placement (fit, zoom, pan, rotation, flip, background,
+  border on/off with color and width, following the cell shape)
+- **Die-cut outlines**: a backing in any color that follows the artwork's shape
+  at a set width, with smoothing to bridge gaps and round inside corners.
+  The cut line is traced as vectors from the artwork (after Remove Background
+  and other adjustments), shown dashed on the canvas, and exported for
+  cutting machines.
+  plus a non-destructive adjustment stack:
+  - *Cut-out*: Remove Background (auto-detects the backdrop color; keeps
+    enclosed areas like eyes).
+  - *Light*: Brightness/Contrast, Curves (RGB + per channel), Exposure, Levels,
+    Auto Levels, Shadows/Highlights.
+  - *Color*: Hue/Saturation, Vibrance, White Balance, Auto White Balance,
+    Color Balance, Channel Mixer, Selective Color, Gradient Map, Color LUT (.cube).
+  - *Effects*: Black & White, Colorize/Duotone, Invert, Posterize,
+    Threshold/Stencil, Vignette, Film Grain, Halftone/Pop Art, Pixelate.
+  - *Detail*: Gaussian Blur, Sharpen, Clarity.
+- **Presets**: built-in looks (Pop, Vintage, Comic Dots, Stencil…), and you can
+  save your own stacks and apply them to many stickers at once.
+- **Editing**: drag stickers between cells to swap, duplicate or fill the sheet,
+  copy settings to a selection, undo/redo (slider drags merge into one step),
+  right-click menus, keyboard shortcuts, zoom and pan.
+- **Output**: PDF (all pages in one file, vector cut lines including die-cut
+  contours, JPEG or lossless images, embedded sRGB profile), PNG, JPEG (one
+  file per page) at 150/300/600 DPI, plus cut files: **SVG** (cut lines
+  only, or artwork + cut lines, at true physical size, for Cricut, Silhouette
+  and Inkscape) and **DXF** (mm or inches, for vinyl/laser cutters and CAD). Options for:
+  - *Silhouette print & cut* registration marks (Type 1), with a warning if
+    stickers sit too close to them.
+  - *Crop marks* for a paper trimmer.
+  - A printer *alignment offset* to correct off-center printing.
+
+  "Print…" opens the PDF in the system viewer. Choose *Actual size / 100%*
+  there. Cricut Design Space adds its own marks, so export a PNG without marks
+  for Cricut.
+- **Projects** save as `.sheetsmith` JSON files that reference the original images.
+
+## Architecture
+
+```
+main.go / app.go         Wails window + thin bound API (dialogs, events)
+browserdev.go            same API over HTTP for browser development
+internal/
+  params/                schema system: controls described as []Spec, values as map
+  registry/              generic plugin registry
+  formats/               decoders (raster, exif, pdf, svg, modern = HEIC/AVIF, psd)
+  importer/              paste & web-address imports
+  adjust/                adjustments, one file each, plus helpers
+  layout/                page sizes and layouts (grid, honeycomb, templates, pack/free)
+  render/                sticker -> cell pixels (transform, adjustments, shape mask),
+                         die-cut outlines (diecut.go) and contour tracing (contour.go)
+  export/                exporters (pdf, raster, svg, dxf), cut geometry (geom.go),
+                         marks; pdfdoc/ minimal PDF writer + sRGB ICC profile
+  document/              saved project model
+  editor/                app core: state, undo history, pages, sources, previews, export
+  presets/               saved adjustment stacks
+  userdata/              per-user JSON storage (~/.config/sheetsmith)
+third_party/oksvg/       vendored SVG renderer with a gradient fix (see PATCHES.md)
+frontend/src/
+  lib/state.svelte.ts    global state; mirrors the Go editor's View
+  lib/commands.ts        command registry: menus, shortcuts, context menus
+  lib/panels.ts          dock panel registry
+  lib/controls/          Spec kind -> control component (ParamForm renders any []Spec)
+  components/            title bar, toolbar, canvas, dock, dialogs
+```
+
+**One rendering path.** Previews and exports both call `render.RenderCell`.
+The UI loads previews from `/preview/{id}?s=scale&k=key`, rendered by Go.
+The key is a hash of everything that affects the pixels, so previews cache
+well, and what you see is what prints. Originals are never modified. Each
+source is kept as a ≤2400 px working copy, and exports reload the original
+file whenever a sticker needs more resolution than that.
+
+**Schema-driven UI.** Adjustments, layouts, exporters and sticker placement
+describe their controls in Go (`params.Slider`, `params.Length`,
+`params.Select`, …, with `.WithGroup()`, `.ShownWhen()`). The frontend's
+`ParamForm` builds the controls from those specs, so most features need no
+frontend code.
+
+## Extending
+
+| Add… | Do this |
+|---|---|
+| **Image format** | New file in `internal/formats/` with `func init() { RegisterRaster(order, "id", "Name", []string{"ext"}, decodeFunc) }`, or implement `Decoder` for anything complex (see `pdf.go`, `svg.go`). Return the image plus a `*formats.Warning` for partial imports. File dialogs and the drop filter pick it up automatically. |
+| **Adjustment** | New file in `internal/adjust/`. Use `ChannelCurve` (same curve on R/G/B), `RGBCurves`, `PerPixel`, or `New` for spatial filters; see `brightness_contrast.go`. Its sliders appear in the *Add* menu automatically. |
+| **Placement control** | Add a spec to `render.TransformSpecs()` and read it in `render.RenderCell`/`placement`. |
+| **Layout** | Implement `layout.Layout` (one page of cells) in `internal/layout/` and `Register` it. Optional: `PageSuggester` to choose the paper (see `templates.go`), or `ItemLayout` for layouts where each sticker has its own size (see `pack.go`). Bleed and multi-page support come for free. |
+| **Label template** | Add an entry to `builtinTemplates` in `layout/templates.go` (the test checks it fits and is centered), or save one from the app. |
+| **Paper size** | `layout.RegisterPage(order, layout.PageSize{...})`. |
+| **Export format** | Implement `export.Exporter` and `Register` it; see `raster.go`. Marks and alignment offset options are added automatically (`export.Marks` draws them). |
+| **Built-in preset** | Add to `builtins()` in `internal/presets/presets.go`. |
+| **Control kind** (existing: slider, number, length, toggle, select, color, curve, file) | Add a `Kind` in `params.go` + `types.ts`, write a component taking `ControlProps`, add it to `lib/controls/registry.ts`. |
+| **Menu item / shortcut** | `registerCommands({...})` in `lib/commands.ts`, then reference its ID in `menus`. |
+| **Dock panel** | Write a component using `<Panel>`, add it to `lib/panels.ts`. |
+| **Theme** | Add a `[data-theme='name']` block in `src/app.css`. |
+
+Example: a complete "Sepia" adjustment.
+
+```go
+package adjust
+
+import "sheetsmith/internal/params"
+
+func init() {
+	Register(240, PerPixel(Info{
+		ID: "sepia", Name: "Sepia", Category: "Effects",
+		Params: []params.Spec{params.Slider("amount", "Amount", 0, 100, 100, 1).WithUnit("%")},
+	}, func(v params.Values) PixelFunc {
+		a := v.Float("amount", 100) / 100
+		return func(r, g, b float64) (float64, float64, float64) {
+			sr, sg, sb := .393*r+.769*g+.189*b, .349*r+.686*g+.168*b, .272*r+.534*g+.131*b
+			return r + (sr-r)*a, g + (sg-g)*a, b + (sb-b)*a
+		}
+	}))
+}
+```
+
+## Notes and limits
+
+- Label templates match the published specs and are checked to be centered on
+  their sheets, but printers vary: print a test page on plain paper, hold it
+  against a label sheet, and use the export's *Printer alignment* offsets if needed.
+- Silhouette marks use Studio's defaults (5 mm square, 20 mm × 0.5 mm L-marks,
+  10 mm inset). Match the inset to Studio's Registration Marks panel.
+
+- `.ai` files need Illustrator's default *Create PDF Compatible File* option.
+  Very old PostScript-only `.ai` files are rejected with a message saying so.
+- Color is processed in 8-bit sRGB. ICC profile handling (e.g. CMYK JPEGs,
+  printer profiles) would be a natural next step, for example a libvips decoder plugin.
+- HEIC/AVIF decode with WebAssembly builds of libavif/dav1d and a Rust HEIC
+  decoder (all MIT/BSD). If libavif or libheif is installed system-wide it's
+  used instead (faster).
+- PSD import reads the flattened composite, which Photoshop saves when
+  *Maximize Compatibility* is on (the default). ZIP-compressed composites
+  aren't supported.
+- CMYK output and printer-profile soft-proofing need a full color engine
+  (LittleCMS). PDFs are tagged sRGB so print shops can convert accurately.
+- SVG support covers shapes, paths, gradients, transforms, `<use>` and CSS
+  classes (what Illustrator/Inkscape/Figma export for logos and stickers).
+  Text, clip paths, masks, filters, patterns and embedded images aren't drawn.
+  The sticker gets a warning, so convert text to outlines before exporting. If
+  full SVG fidelity becomes important, a resvg-based decoder (Rust, via WASM or
+  cgo) could replace `svg.go` without touching anything else.
