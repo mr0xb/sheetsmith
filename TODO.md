@@ -40,33 +40,33 @@ browser walkthroughs; the UI was also checked in WebKitGTK):
   presets, saved templates, pasted/downloaded images) lives in
   `~/.config/sheetsmith`.
 
-## In progress (2026-11-28)
+## Added on 2026-11-28
 
-Each feature is on its own branch off `main` (mail merge is stacked on text
-stickers). Tick items off as the branches are merged.
+Built on one branch each and merged into `main`; the desktop-window and
+real-world checks they still need are listed under Next up.
 
-- [ ] **Low-resolution warning** (`mr0xb/low-res-warning`): effective DPI per
+- [x] **Low-resolution warning** (`mr0xb/low-res-warning`): effective DPI per
       sticker, badge below 150 DPI, summary in Export/Print
-- [ ] **Printer calibration page + per-printer settings**
+- [x] **Printer calibration page + per-printer settings**
       (`mr0xb/printer-calibration`): alignment test page with rulers and a
       scale check; alignment offsets (and print options) saved per printer
-- [ ] **Text stickers** (`mr0xb/text-stickers`): captions/name labels with
+- [x] **Text stickers** (`mr0xb/text-stickers`): captions/name labels with
       font, size/auto-fit, style, color, alignment, outline
-- [ ] **Mail merge for labels** (`mr0xb/mail-merge`, on top of text
+- [x] **Mail merge for labels** (`mr0xb/mail-merge`, on top of text
       stickers): one label per CSV row, `{{Column}}` placeholders, start at
       cell N for partly used sheets
-- [ ] **Self-contained projects + relink** (`mr0xb/project-bundles`): save
+- [x] **Self-contained projects + relink** (`mr0xb/project-bundles`): save
       with the images inside, relative-path fallback, relink missing images
-- [ ] **Manual update check** (`mr0xb/update-check`): Help › Check for
+- [x] **Manual update check** (`mr0xb/update-check`): Help › Check for
       Updates and a button in About; no automatic network calls
-- [ ] **Linux packages** (`mr0xb/linux-packages`): .rpm, .deb and Flatpak
+- [x] **Linux packages** (`mr0xb/linux-packages`): .rpm, .deb and Flatpak
       built by CI and attached to each release, with .desktop/metainfo/icons
-- [ ] **Recent files** (`mr0xb/recent-files`): File › Open Recent
-- [ ] **DPI metadata in PNG/JPEG exports** (`mr0xb/export-dpi-metadata`):
+- [x] **Recent files** (`mr0xb/recent-files`): File › Open Recent
+- [x] **DPI metadata in PNG/JPEG exports** (`mr0xb/export-dpi-metadata`):
       pHYs / JFIF density
-- [ ] **Cricut print-then-cut area warning** (`mr0xb/cricut-area-warning`)
-- [ ] **Auto-pack 90° rotation** (`mr0xb/pack-rotation`)
-- [ ] **Autosave and crash recovery** (`mr0xb/autosave-recovery`)
+- [x] **Cricut print-then-cut area warning** (`mr0xb/cricut-area-warning`)
+- [x] **Auto-pack 90° rotation** (`mr0xb/pack-rotation`)
+- [x] **Autosave and crash recovery** (`mr0xb/autosave-recovery`)
 
 ## Next up
 
@@ -97,10 +97,22 @@ stickers). Tick items off as the branches are merged.
         selection (try Letter and A4) and copies; Open in PDF Viewer
         (`xdg-open`); Help › GitHub (opens the browser)
   - [ ] HiDPI / fractional scaling sharpness of previews
+  - [ ] The 2026-11-28 features in the real window: Save as Bundle and
+        Relink's Locate… (native dialogs), the mail merge Browse button, the
+        unsaved-changes Save… choice, autosave cleanup on a normal quit, font
+        rendering in text stickers, menus with submenus (Open Recent), and the
+        low-res badges / Cricut outline / alignment panel in WebKitGTK
 - [ ] **Verify printed output on paper**: label templates against real
       sheets, Silhouette marks against Silhouette Studio's Registration Marks
       settings (5 mm square, 20 mm × 0.5 mm L-marks, 10 mm inset are assumed),
       and a die-cut SVG/DXF in Cricut Design Space and Silhouette Studio.
+- [ ] **Verify the 2026-11-28 features in the real world**: print the
+      alignment test page on each printer and check that the corrected offsets
+      center a sheet; send a Cricut Print Then Cut PNG through Design Space
+      (does it trim transparent margins, and are the area limits right?);
+      merge a real address CSV onto Avery 5160 sheets; install the .rpm/.deb
+      and the Flatpak from the first CI release and try printing and file
+      dialogs inside the Flatpak
 
 ## Backlog
 
