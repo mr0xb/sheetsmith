@@ -36,8 +36,18 @@ browser walkthroughs; the UI was also checked in WebKitGTK):
 
 ## Next up
 
-- [ ] **Put the project in git** and make the first commit. Build numbers
+- [x] **Put the project in git** and make the first commit. Build numbers
       then come from the commit count, and About shows the commit hash.
+- [ ] **Confirm the first CI release** (`.github/workflows/ci-cd.yml`). Every
+      push and PR runs `make test`, `go vet` and `svelte-check`; pushes to
+      `main` also build natively on Linux, Windows and macOS (universal `.app`,
+      zipped) and publish one GitHub release tagged `v<VERSION>`, bumping
+      `VERSION` first if that tag exists (see README › Versioning). Not yet
+      run end-to-end:
+  - [x] Commit `build/` (minus `build/bin`): `assets.go` embeds
+        `build/appicon.png`, so CI's `go vet` fails without it
+  - [x] Merge to `main` (PR #3)
+  - [ ] Check the run for that merge passed and the release has all three binaries
 - [ ] **Test the native desktop app** (`make dev`). These parts only exist in
       the real window and haven't been exercised:
   - [ ] Moving the frameless window by its title bar, resizing it from the
@@ -95,9 +105,14 @@ browser walkthroughs; the UI was also checked in WebKitGTK):
 - [ ] Performance with many large stickers (preview rendering, contour
       tracing at 4 px/pt, full-resolution reloads at export)
 - [ ] Commit the browser smoke tests (Playwright scripts against
-      `make browserdev`) and the WebKitGTK offscreen screenshot script, then add CI
-- [ ] Windows and macOS builds (untested; macOS frameless window loses the
-      traffic-light buttons, so the custom ones are used everywhere)
+      `make browserdev`) and the WebKitGTK offscreen screenshot script, then
+      run them in the CI workflow
+- [ ] Windows and macOS builds: CI produces them, but they haven't been
+      launched yet (macOS frameless window loses the traffic-light buttons,
+      so the custom ones are used everywhere)
+- [ ] Linux arm64 build: add a `ubuntu-24.04-arm` row to the CI build matrix
+      (it must build on an arm64 runner; CGO + GTK can't be cross-compiled
+      from amd64 with plain `GOARCH`)
 - [ ] Keyboard navigation and accessibility for the canvas
 
 ## Developer notes
@@ -113,3 +128,8 @@ browser walkthroughs; the UI was also checked in WebKitGTK):
   Upstream `srwiley/oksvg` and `rasterx` got unexpected new commits on
   2026-11-28; don't switch to them without reviewing.
 - `round_1.sheetsmith` in the repo root is a user project file, not part of the app.
+- Source images load in the background, and a sticker's `PreviewKey` includes
+  its load status. Editor tests that compare preview keys must call
+  `waitAll(t, e)` first, or they flake on slow machines such as CI runners.
+- CI builds Linux with `-tags webkit2_41`: Ubuntu 24.04 runners only ship
+  WebKitGTK 4.1, the same as Fedora.

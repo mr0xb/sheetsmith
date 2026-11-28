@@ -28,9 +28,16 @@ The version lives in `VERSION`. `make dev`/`make build` stamp it into the
 binary along with a build number (the git commit count, or a UTC timestamp
 outside a git checkout), the commit and the build date. All of it appears in
 **Help › About**, which also links to
-[github.com/mr0xb/sheetsmith](https://github.com/mr0xb/sheetsmith). Bump
-`VERSION` (and `productVersion` in `wails.json` for Windows/macOS bundles)
-when releasing. The app icon is `build/appicon.png`, rendered from `build/logo.svg`.
+[github.com/mr0xb/sheetsmith](https://github.com/mr0xb/sheetsmith). The app
+icon is `build/appicon.png`, rendered from `build/logo.svg`.
+
+Releases are automatic. Every push to `main` that passes the tests publishes
+a GitHub release tagged `v<VERSION>` with Linux, Windows and macOS builds. If
+that tag already exists, CI first bumps `VERSION` (and `productVersion` in
+`wails.json`, used for the Windows/macOS bundles) and commits the bump to
+`main`. The patch number goes up by default. Put `#minor` or `#major` in the
+commit message or PR title to bump those instead. To pick a version by hand,
+edit `VERSION` before merging: an untagged version is released as-is.
 
 ## Features
 

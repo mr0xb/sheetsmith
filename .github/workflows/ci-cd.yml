@@ -9,6 +9,12 @@ on:
 permissions:
   contents: read
 
+# One release at a time on main (each one bumps VERSION); PR runs just
+# replace each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # --- JOB 1: Lint and Test (Runs on every push or PR) ---
   test:
@@ -50,11 +56,68 @@ jobs:
           go vet -tags webkit2_41 ./...
           cd frontend && npm run check
 
-  # --- JOB 2: Native build per OS (Runs only on push to main) ---
-  # Wails v2 needs CGO + native toolkits, so each OS is built on its own runner.
-  build:
+  # --- JOB 2: Pick the release version (Runs only on push to main) ---
+  # If v<VERSION> is not tagged yet, it is released as-is (the first release,
+  # a manual edit, or a release whose build failed). Otherwise VERSION is
+  # bumped and committed back to main: patch by default, or minor/major when
+  # the pushed commit message (for a merge, the PR title) contains
+  # "#minor" or "#major".
+  version:
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
+      sha: ${{ steps.bump.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # tags and history
+
+      - name: Bump VERSION if already released
+        id: bump
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          CURRENT=$(tr -d '[:space:]' < VERSION)
+          if ! [[ $CURRENT =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error file=VERSION::'$CURRENT' is not MAJOR.MINOR.PATCH"
+            exit 1
+          fi
+          MAJOR=${BASH_REMATCH[1]} MINOR=${BASH_REMATCH[2]} PATCH=${BASH_REMATCH[3]}
+
+          if git rev-parse -q --verify "refs/tags/v$CURRENT" >/dev/null; then
+            case "$COMMIT_MSG" in
+              *'#major'*) NEXT="$((MAJOR + 1)).0.0" ;;
+              *'#minor'*) NEXT="$MAJOR.$((MINOR + 1)).0" ;;
+              *)          NEXT="$MAJOR.$MINOR.$((PATCH + 1))" ;;
+            esac
+          else
+            NEXT=$CURRENT
+          fi
+
+          # Keep wails.json (Windows/macOS bundle metadata) in step with VERSION.
+          echo "$NEXT" > VERSION
+          sed -i -E 's/("productVersion": *")[^"]*"/\1'"$NEXT"'"/' wails.json
+
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -am "Release v$NEXT [skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+
+          echo "Releasing v$NEXT (VERSION was $CURRENT)"
+          echo "version=$NEXT" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  # --- JOB 3: Native build per OS (Runs only on push to main) ---
+  # Wails v2 needs CGO + native toolkits, so each OS is built on its own runner.
+  build:
+    needs: version
     strategy:
       fail-fast: false
       matrix:
@@ -75,6 +138,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.version.outputs.sha }}   # includes the VERSION bump
           fetch-depth: 0   # needed for the build number (commit count)
 
       - uses: actions/setup-go@v5
@@ -123,9 +187,9 @@ jobs:
           name: sheetsmith-${{ matrix.suffix }}
           path: dist/*
 
-  # --- JOB 3: Publish a single release with all binaries ---
+  # --- JOB 4: Publish a single release with all binaries ---
   release:
-    needs: build
+    needs: [version, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -135,14 +199,11 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: Prepare Release Tag
-        id: tag
-        run: echo "tag=v$(echo '${{ github.sha }}' | cut -c1-7)" >> "$GITHUB_OUTPUT"
-
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.tag.outputs.tag }}
-          target_commitish: ${{ github.sha }}
-          name: Release ${{ steps.tag.outputs.tag }}
+          tag_name: v${{ needs.version.outputs.version }}
+          target_commitish: ${{ needs.version.outputs.sha }}
+          name: Sheetsmith v${{ needs.version.outputs.version }}
+          generate_release_notes: true
           files: dist/*
