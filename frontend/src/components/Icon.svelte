@@ -46,6 +46,8 @@
   import Sun from '@lucide/svelte/icons/sun'
   import Trash from '@lucide/svelte/icons/trash'
   import Type from '@lucide/svelte/icons/type'
+  import Sheet from '@lucide/svelte/icons/file-spreadsheet'
+  import Refresh from '@lucide/svelte/icons/refresh-cw'
   import Undo from '@lucide/svelte/icons/undo-2'
   import X from '@lucide/svelte/icons/x'
   import ZoomIn from '@lucide/svelte/icons/zoom-in'
@@ -58,7 +60,7 @@
     hand: Hand, import: ImagePlus, info: Info, layers: Layers, grid: LayoutGrid, loader: Loader, minus: Minus,
     monitor: Monitor, moon: Moon, pointer: Pointer, plus: Plus, printer: Printer, portrait: Portrait,
     landscape: Landscape, redo: Redo, 'rotate-ccw': RotateCcw, 'rotate-cw': RotateCw, save: Save, fit: Scan, settings: Settings,
-    sliders: Sliders, square: Square, sticker: Sticker, sun: Sun, trash: Trash, type: Type, undo: Undo, x: X,
+    sliders: Sliders, square: Square, sticker: Sticker, sun: Sun, trash: Trash, type: Type, spreadsheet: Sheet, refresh: Refresh, undo: Undo, x: X,
     'zoom-in': ZoomIn, 'zoom-out': ZoomOut,
   }
   export type IconName = keyof typeof icons

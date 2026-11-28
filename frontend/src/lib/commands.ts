@@ -181,7 +181,7 @@ registerCommands(
 
 /** Menu bar definition: command IDs, '-' for separators. */
 export const menus: { label: string; items: string[] }[] = [
-  { label: 'File', items: ['file.new', 'file.open', '-', 'file.save', 'file.saveAs', '-', 'file.import', 'file.importURL', '-', 'file.export', 'file.print', '-', 'app.quit'] },
+  { label: 'File', items: ['file.new', 'file.open', '-', 'file.save', 'file.saveAs', '-', 'file.import', 'file.importURL', 'file.mailMerge', '-', 'file.export', 'file.print', '-', 'app.quit'] },
   { label: 'Edit', items: ['edit.undo', 'edit.redo', '-', 'edit.selectAll', 'edit.deselect', '-', 'sticker.delete', '-', 'app.settings'] },
   {
     label: 'Sticker',

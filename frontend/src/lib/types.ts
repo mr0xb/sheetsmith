@@ -74,6 +74,10 @@ export interface Sticker {
   pos?: { x: number; y: number; page: number } // free placement
   /** Text layer: text stickers have it and no source; on an image it's drawn on top. */
   text?: TextLayer
+  /** On a mail merge template: its data file and options. */
+  merge?: MergeSettings
+  /** On a label made by mail merge: its template and data row. */
+  mergedFrom?: { template: string; row: number }
   previewKey: string
   status: 'loading' | 'ready' | 'error'
   error?: string
@@ -101,6 +105,36 @@ export interface View {
 export interface TextLayer { text: string; font: string; style: Values }
 export interface FontFamily { name: string; builtin: boolean; styles: string[] }
 export interface TextOptions { style: Spec[]; fonts: FontFamily[]; defaultFont: string }
+
+export interface MergeSettings {
+  path: string
+  delimiter: string // auto , ; \t |
+  header: 'auto' | 'yes' | 'no'
+  startCell: number
+  copies: number
+  imageColumn?: string
+  keepEmptyLines?: boolean
+}
+export interface MergeRequest extends MergeSettings { template: string; text?: string }
+export interface MergePreview {
+  columns: string[]
+  rows: string[][]
+  rowCount: number
+  delimiter: string
+  hasHeader: boolean
+  encoding: string
+  text: string
+  placeholders: string[]
+  missing: string[]
+  samples: string[]
+  labels: number
+  firstCell: number
+  lastCell: number
+  pages: number
+  perPage: number
+  warnings: string[]
+}
+export interface MergeResult { view: View; template: string; labels: number; warnings: string[] | null }
 
 export interface ImportResult { view: View; added: string[]; skipped: string[] }
 

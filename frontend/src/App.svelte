@@ -12,6 +12,8 @@
   import AboutDialog from './components/AboutDialog.svelte'
   import PrintDialog from './components/PrintDialog.svelte'
   import SettingsDialog from './components/SettingsDialog.svelte'
+  import MergeDialog from './components/MergeDialog.svelte'
+  import { mergeUI } from './lib/merge.svelte'
   import { handleKeydown } from './lib/commands'
   import { app } from './lib/state.svelte'
 
@@ -46,6 +48,7 @@
 {#if app.settingsOpen}<SettingsDialog />{/if}
 {#if app.urlOpen}<UrlDialog />{/if}
 {#if app.aboutOpen}<AboutDialog />{/if}
+{#if mergeUI.open}<MergeDialog />{/if}
 {#if app.busy}
   <div class="busy"><span class="spinner"></span>{app.busy}</div>
 {/if}
