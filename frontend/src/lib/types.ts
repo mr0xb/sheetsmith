@@ -94,9 +94,15 @@ export interface View {
   canRedo: boolean
   filePath: string
   dirty: boolean
+  /** The file is a bundle: the project plus copies of its images. */
+  bundle: boolean
 }
 
 export interface ImportResult { view: View; added: string[]; skipped: string[] }
+
+/** An image the open project uses that isn't on disk (internal/editor/projects.go). */
+export interface MissingSource { source: string; name: string; stickers: string[] }
+export interface RelinkResult { view: View; relinked: number; missing: MissingSource[] }
 
 export interface AboutInfo {
   name: string

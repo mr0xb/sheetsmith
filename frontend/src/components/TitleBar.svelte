@@ -50,7 +50,9 @@
     </button>
   </div>
 
-  <div class="title">{app.title}</div>
+  <div class="title">
+    {app.title}{#if app.view?.bundle}<span class="tag">bundle</span>{/if}
+  </div>
 
   <div class="actions">
     <button class="btn small" onclick={() => runCommand('file.import')}><Icon name="import" size={14} />Import</button>
@@ -132,6 +134,16 @@
     white-space: nowrap;
     text-overflow: ellipsis;
     pointer-events: none;
+  }
+  .tag {
+    margin-left: 6px;
+    padding: 0 5px;
+    border: 1px solid var(--border-strong);
+    border-radius: 3px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-faint);
   }
   .actions {
     display: flex;

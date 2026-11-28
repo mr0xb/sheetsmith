@@ -48,6 +48,8 @@ type Editor struct {
 	sources  *sourceCache
 	previews map[string][]byte
 	pmu      sync.Mutex
+	// bundle is set when the open file is a bundle, so saves write one too.
+	bundle bool
 }
 
 // New creates an editor with an empty document. onSourcesChanged is called
@@ -87,6 +89,8 @@ type View struct {
 	CanRedo  bool                  `json:"canRedo"`
 	FilePath string                `json:"filePath"`
 	Dirty    bool                  `json:"dirty"`
+	// Bundle: the file is a bundle, with copies of the images inside.
+	Bundle bool `json:"bundle"`
 }
 
 // State returns the current view.
@@ -108,6 +112,7 @@ func (e *Editor) viewLocked() View {
 		CanUndo:  len(e.undo) > 0, CanRedo: len(e.redo) > 0,
 		FilePath: e.path, Dirty: e.dirty,
 	}
+	v.Bundle = e.bundle
 	for i, s := range d.Stickers {
 		status, msg, warning := e.sources.status(s.Source)
 		onSheet := s.Cell >= 0 && s.Cell < len(cells)
@@ -235,12 +240,13 @@ func (e *Editor) NewDocument() View {
 	defer e.mu.Unlock()
 	e.doc, e.path, e.dirty = document.New(), "", false
 	e.undo, e.redo, e.lastKey = nil, nil, ""
+	e.bundle = false
 	return e.viewLocked()
 }
 
-// Open loads a project file.
+// Open loads a project file or bundle.
 func (e *Editor) Open(path string) (View, error) {
-	d, err := document.Load(path)
+	d, bundle, err := openDocument(path)
 	if err != nil {
 		return e.State(), err
 	}
@@ -248,6 +254,7 @@ func (e *Editor) Open(path string) (View, error) {
 	defer e.mu.Unlock()
 	e.doc, e.path, e.dirty = d, path, false
 	e.undo, e.redo, e.lastKey = nil, nil, ""
+	e.bundle = bundle
 	for _, s := range d.Stickers {
 		e.sources.get(s.Source) // start loading in the background
 	}
@@ -267,7 +274,7 @@ func (e *Editor) Save(path string) (View, error) {
 	if filepath.Ext(path) == "" {
 		path += "." + document.FileExtension
 	}
-	if err := e.doc.Save(path); err != nil {
+	if err := e.writeLocked(path); err != nil {
 		return e.viewLocked(), err
 	}
 	e.path, e.dirty = path, false

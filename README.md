@@ -20,6 +20,7 @@ on Windows (`SHEETSMITH_CONFIG_DIR` overrides it):
 | `settings.json` | Theme, units, panel layout, last exporter/printer and their options. Safe to edit by hand while the app is closed; if it can't be read it is renamed to `settings.json.bad` and defaults are used. |
 | `presets.json`, `templates.json` | Saved adjustment presets and label templates. |
 | `imports/` | Images pasted or downloaded into a sheet. |
+| `bundles/` | Images unpacked from opened bundles, named by content so each is unpacked once. Safe to delete while the app is closed; bundles unpack again when opened. |
 
 Older versions kept settings in the webview's own storage; they are moved into
 `settings.json` on first launch.
@@ -122,6 +123,17 @@ edit `VERSION` before merging: an untagged version is released as-is.
   *Open in PDF Viewer* is the fallback, and the only option on Windows for
   now: choose *Actual size / 100%* in the viewer's print dialog.
 - **Projects** save as `.sheetsmith` JSON files that reference the original images.
+  Each image's path is also stored relative to the project, so a folder holding
+  the project and its images can be moved or renamed as a whole.
+  - *File › Save as Bundle…* writes a self-contained `.sheetsmith` file (a zip
+    with the project and a copy of every image, each stored once), to archive a
+    project or send it to someone. It opens without the original images, and
+    later saves keep it a bundle (the title bar shows a *bundle* tag). Open
+    tells the two kinds apart by content, so both use the same extension.
+  - *File › Relink Missing Images…* lists images that are no longer where the
+    project expects. Locate one and any others with the same names in that
+    folder are relinked too (one undo step). Opening a project with missing
+    images offers this in a notification.
 
 ## Architecture
 
