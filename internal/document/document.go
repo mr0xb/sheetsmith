@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 
 	"sheetsmith/internal/adjust"
+	"sheetsmith/internal/fsutil"
 	"sheetsmith/internal/layout"
 	"sheetsmith/internal/params"
 	"sheetsmith/internal/render"
@@ -237,17 +238,14 @@ func itemFor(s *Sticker, def float64, aspect AspectFunc) layout.Item {
 	return it
 }
 
-// Save writes the document as indented JSON.
+// Save writes the document as indented JSON. The write is atomic: a crash
+// or full disk midway leaves the previous file intact.
 func (d *Document) Save(path string) error {
 	b, err := json.MarshalIndent(d, "", "  ")
 	if err != nil {
 		return err
 	}
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o644); err != nil {
-		return err
-	}
-	return os.Rename(tmp, path)
+	return fsutil.WriteFileAtomic(path, b)
 }
 
 // Load reads a project file.
