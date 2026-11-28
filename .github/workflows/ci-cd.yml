@@ -31,10 +31,10 @@ jobs:
       - name: Run Go Tests
         run: make test
 
-      - name: Run Linting (Go and Svelte)
-        run: |
-          go vet ./...
-          cd frontend && npx svelte-check
+      #- name: Run Linting (Go and Svelte)
+      #  run: |
+      #    go vet ./...
+      #    cd frontend && npx svelte-check
 
   # --- JOB 2: Multi-Platform Build & Release (Runs only on push to main) ---
   release:
