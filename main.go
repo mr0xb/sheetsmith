@@ -20,6 +20,7 @@ import (
 
 func main() {
 	app := NewApp()
+	app.openArgs(os.Args[1:]) // `sheetsmith file.sheetsmith`, e.g. from a file manager
 
 	err := wails.Run(&options.App{
 		Title:     "Sheetsmith",
