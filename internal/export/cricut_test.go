@@ -1,15 +1,12 @@
 package export
 
 import (
-	"math"
 	"strings"
 	"testing"
 
 	"sheetsmith/internal/layout"
 	"sheetsmith/internal/params"
 )
-
-func near(a, b float64) bool { return math.Abs(a-b) < 1e-6 }
 
 func TestCricutArea(t *testing.T) {
 	for _, tc := range []struct {

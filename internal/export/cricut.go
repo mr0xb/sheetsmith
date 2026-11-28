@@ -37,8 +37,6 @@ type CricutPaper struct {
 	MaxH   float64 `json:"maxH"`
 }
 
-const inch = 72.0
-
 var cricutPapers = []CricutPaper{
 	{"Letter", 8.5 * inch, 11 * inch, 7.44 * inch, 9.94 * inch},
 	{"A4", 210 * mm, 297 * mm, 7.2 * inch, 10.62 * inch},
