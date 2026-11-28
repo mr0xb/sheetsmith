@@ -47,9 +47,10 @@ func (e *Editor) resolution(s *document.Sticker, cell layout.Cell, onSheet bool)
 	if !ok {
 		return Resolution{}
 	}
-	// DPI is measured in the sticker's own orientation: for layouts that
-	// turn stickers (cells with a rotated footprint) pass the upright size.
-	return resolutionFor(float64(w), float64(h), cell.Rect.W, cell.Rect.H, s)
+	// DPI is measured in the sticker's own orientation, so a sticker that
+	// auto-pack turned 90° uses its upright size, not its footprint.
+	up := cell.Upright().Rect
+	return resolutionFor(float64(w), float64(h), up.W, up.H, s)
 }
 
 func resolutionFor(sw, sh, cellW, cellH float64, s *document.Sticker) Resolution {
