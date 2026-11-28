@@ -48,14 +48,22 @@ jobs:
             goos: linux
             goarch: amd64
             suffix: linux-amd64
+          - os: linux
+            goos: linux
+            goarch: arm64
+            suffix: linux-arm64
           - os: windows
             goos: windows
             goarch: amd64
             suffix: windows-amd64.exe
-          #- os: macos
-          #  goos: darwin
-          #  goarch: amd64
-          #  suffix: macos-amd64
+          - os: macos
+            goos: darwin
+            goarch: amd64
+            suffix: macos-amd64
+          - os: macos
+            goos: darwin
+            goarch: arm64
+            suffix: macos-arm64
     steps:
       - uses: actions/checkout@v4
         with:
@@ -77,7 +85,7 @@ jobs:
       - name: Build Binary (Cross-Compiled)
         run: |
           # We use the matrix variables to force the correct OS and Architecture
-          GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} wails build -target=${{ matrix.os }}
+          GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} wails build
           
           # Rename the output so we can distinguish them in the release upload
           mv build/bin/sheetsmith build/bin/sheetsmith-${{ matrix.suffix }}
