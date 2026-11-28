@@ -16,6 +16,9 @@ func Marks(job Job, page Page, v params.Values) []layout.Rect {
 	switch v.String("marks", "none") {
 	case "crop":
 		return cropMarks(job.PageW, job.PageH, page.Cells)
+	case "cricut":
+		cricutWarn(job, page, v) // Design Space prints its own marks
+		return nil
 	case "silhouette":
 		inset := v.Float("markInset", 10*mm)
 		rects := silhouetteMarks(job.PageW, job.PageH, inset)

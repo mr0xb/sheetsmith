@@ -99,7 +99,7 @@ func Register(order int, e Exporter) { reg.Register(e.Info().ID, order, e) }
 func Get(id string) (Exporter, bool) { return reg.Get(id) }
 
 // Specs returns an exporter's full parameter list (its own + common).
-func Specs(e Exporter) []params.Spec { return append(e.Info().Params, commonSpecs()...) }
+func Specs(e Exporter) []params.Spec { return append(e.Info().Params, commonSpecs(e.Info().ID)...) }
 
 // All lists exporter infos with their full parameter lists.
 func All() []Info {
@@ -132,15 +132,25 @@ func pxPerPt(v params.Values) float64 {
 
 const mm = 72.0 / 25.4
 
-func commonSpecs() []params.Spec {
+func commonSpecs(exporterID string) []params.Spec {
+	marks := []params.Option{
+		params.Opt("none", "None"),
+		params.Opt("crop", "Crop marks (for a paper trimmer)"),
+		params.Opt("silhouette", "Silhouette print & cut (Type 1)"),
+	}
+	if cricutExporters[exporterID] {
+		marks = append(marks, params.Opt("cricut", "Cricut Print Then Cut (no marks, checks the size)"))
+	}
 	return []params.Spec{
-		params.Select("marks", "Marks", "none",
-			params.Opt("none", "None"),
-			params.Opt("crop", "Crop marks (for a paper trimmer)"),
-			params.Opt("silhouette", "Silhouette print & cut (Type 1)"),
-		).WithGroup("Marks").WithHelp("Cricut Design Space adds its own marks: export a PNG without marks for Cricut."),
+		params.Select("marks", "Marks", "none", marks...).WithGroup("Marks").
+			WithHelp("Cricut Design Space adds its own marks: choose Cricut Print Then Cut to check the stickers fit its printable area."),
 		params.Length("markInset", "Mark inset", 3*mm, 30*mm, 10*mm).WithGroup("Marks").ShownWhen("marks", "silhouette").
 			WithHelp("Must match the inset set in Silhouette Studio's Registration Marks panel"),
+		params.Select("cricutArea", "Print Then Cut area", "current",
+			params.Opt("current", "Current Design Space (7.44 × 9.94 in on Letter)"),
+			params.Opt(CricutLegacyKey, "Older Design Space (6.75 × 9.25 in)"),
+		).WithGroup("Marks").ShownWhen("marks", "cricut").
+			WithHelp("Design Space's limit depends on its version, the paper and the machine: pick the smaller area if Design Space resizes your sheet"),
 		params.Length("offsetX", "Shift right", -36, 36, 0).WithGroup("Printer alignment").
 			WithHelp("If your printer prints off-center, print a test page, measure, and correct here"),
 		params.Length("offsetY", "Shift down", -36, 36, 0).WithGroup("Printer alignment"),
