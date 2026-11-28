@@ -4,6 +4,7 @@
 import type {
   AboutInfo, AdjustmentInstance, Capabilities, ExportResult, ImportResult, LayoutConfig, Page, Preset, Printer, PrintResult, Values, View,
 } from './types'
+import { debugLog } from './debuglog.svelte'
 
 type Fn = (...args: any[]) => Promise<any>
 
@@ -12,7 +13,7 @@ function call<T>(method: string, ...args: unknown[]): Promise<T> {
   if (!app?.[method]) {
     return Promise.reject(new Error(`Backend method ${method} is unavailable (run with "wails dev")`))
   }
-  return app[method](...args)
+  return debugLog.traceCall(method, args, () => app[method](...args))
 }
 
 export const api = {
@@ -73,6 +74,8 @@ export const api = {
   /** UI preferences from settings.json in the config directory; null before the first save. */
   loadSettings: () => call<Record<string, unknown> | null>('LoadSettings'),
   saveSettings: (s: object) => call<void>('SaveSettings', s),
+  /** Recent backend log entries (the Debug Console's backlog). */
+  logs: () => call<any[]>('Logs'),
 }
 
 /** URL of a sticker preview rendered by Go at `scale` pixels per point. */

@@ -64,7 +64,7 @@ export function handleKeydown(e: KeyboardEvent) {
     if (!c.shortcut || !matches(e, c.shortcut)) continue
     // While typing, let the field handle its own keys (undo, delete...),
     // except for document-level shortcuts like save/export.
-    if (typing && !/^Mod\+(Shift\+)?[SOEPNI]$/.test(c.shortcut)) return
+    if (typing && !/^Mod\+(Shift\+)?[SOEPNIJ]$/.test(c.shortcut)) return
     e.preventDefault()
     runCommand(c.id)
     return
@@ -162,6 +162,10 @@ registerCommands(
   { id: 'view.zoomOut', label: 'Zoom Out', shortcut: 'Mod+-', run: () => app.setZoom(app.zoom / 1.25) },
   { id: 'view.fit', label: 'Fit Page in Window', shortcut: 'Mod+0', run: () => app.fitRequest++ },
   { id: 'view.actual', label: 'Actual Size (100%)', shortcut: 'Mod+1', run: () => app.setZoom(96 / 72) },
+  {
+    id: 'view.debugConsole', label: 'Debug Console', shortcut: 'Mod+J',
+    run: () => (app.prefs.debugOpen = !app.prefs.debugOpen), checked: () => app.prefs.debugOpen,
+  },
   { id: 'tool.select', label: 'Select Tool', shortcut: 'V', run: () => (app.tool = 'select'), checked: () => app.tool === 'select' },
   { id: 'tool.hand', label: 'Hand Tool', shortcut: 'H', run: () => (app.tool = 'hand'), checked: () => app.tool === 'hand' },
 
@@ -186,7 +190,7 @@ export const menus: { label: string; items: string[] }[] = [
       'sticker.resetTransform', '-', 'sticker.copyBorder', 'sticker.copyAdjustments', 'sticker.copyAll', 'sticker.clearAdjustments', '-', 'sheet.arrange', 'page.add', 'page.removeEmpty',
     ],
   },
-  { label: 'View', items: ['view.zoomIn', 'view.zoomOut', 'view.fit', 'view.actual'] },
+  { label: 'View', items: ['view.zoomIn', 'view.zoomOut', 'view.fit', 'view.actual', '-', 'view.debugConsole'] },
   { label: 'Help', items: ['help.formats', '-', 'help.github', 'help.issue', '-', 'help.about'] },
 ]
 

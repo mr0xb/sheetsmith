@@ -13,7 +13,8 @@ browser walkthroughs; the UI was also checked in WebKitGTK):
   bar, Settings window (Ctrl+,) with six themes (System, Dark, Light, Nord,
   Dracula, Challenger Deep), units and panel reset, resizable dock with an elastic split
   between the panels and the Stickers list, command registry with menus and
-  shortcuts, About window (logo, version, build, GitHub link, credits).
+  shortcuts, About window (logo, version, build, GitHub link, credits),
+  Debug Console docked at the bottom (Ctrl+J; UI, API and Go logs).
 - **Formats**: JPEG (EXIF rotation), PNG, WebP, BMP, TIFF, GIF, HEIC/HEIF,
   AVIF, PSD/PSB (flattened image), PDF, Illustrator `.ai`, SVG/SVGZ. Mislabeled
   files are detected by content. Partial imports (SVG text, multi-page PDFs)
@@ -129,6 +130,8 @@ browser walkthroughs; the UI was also checked in WebKitGTK):
 - `make dev` runs the desktop app, `make build` makes a release binary,
   `make test` / `make check` run the checks, and `make browserdev` runs the
   real UI and backend in a normal browser (no native dialogs there).
+- The Debug Console (Ctrl+J) shows the UI console, every backend call with
+  its timing, and the Go log. Log from Go with `applog.Infof` and friends.
 - WebKitGTK renders differently from Chromium (native `<select>` padding,
   for one). Check UI changes in both: the WebKitGTK offscreen snapshot uses a
   headless Weston (`weston --backend=headless`) plus a small Python/GI script

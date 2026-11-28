@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import Canvas from './components/Canvas.svelte'
   import Dock from './components/Dock.svelte'
+  import DebugConsole from './components/DebugConsole.svelte'
   import ExportDialog from './components/ExportDialog.svelte'
   import StatusBar from './components/StatusBar.svelte'
   import TitleBar from './components/TitleBar.svelte'
@@ -36,6 +37,7 @@
     <Canvas />
     {#if app.view}<Dock />{/if}
   </div>
+  {#if app.prefs.debugOpen}<DebugConsole />{/if}
   <StatusBar />
 </div>
 

@@ -4,6 +4,7 @@
 // through a latest-only queue so the UI never waits on the backend.
 import { EventsOn } from '../../wailsjs/runtime/runtime'
 import { api } from './api'
+import { debugLog } from './debuglog.svelte'
 import type { AdjustmentInstance, Capabilities, LayoutConfig, Page, Preset, Sticker, Values, View } from './types'
 import { isTheme, type Theme } from './themes'
 import { unitById } from './units'
@@ -30,6 +31,10 @@ interface Prefs {
   lastPrinter: string
   /** PDF options used for printing, kept apart from PDF export's. */
   printValues: Values
+  debugOpen: boolean
+  debugHeight: number
+  /** Levels and sources hidden in the Debug Console (e.g. "debug", "wails"). */
+  debugHide: string[]
 }
 
 /** Where preferences lived before settings.json; read once to migrate. */
@@ -38,7 +43,7 @@ const LEGACY_PREFS_KEY = 'sheetsmith.prefs.v1'
 const SAVE_DELAY_MS = 400
 const defaultPrefs: Prefs = {
   theme: 'dark', unit: 'in', dockWidth: 320, layersRatio: 0.28, collapsed: {}, lastExporter: 'pdf', exportValues: {},
-  lastPrinter: '', printValues: {},
+  lastPrinter: '', printValues: {}, debugOpen: false, debugHeight: 220, debugHide: [],
 }
 
 /** Panel sizes and collapsed sections, restored by Settings › Reset Panel Layout. */
@@ -171,6 +176,7 @@ class AppState {
     } catch (e) {
       this.error(e)
     }
+    debugLog.connectBackend(api.logs)
     EventsOn('sources-changed', () => this.refresh())
     EventsOn('export-progress', (p: { done: number; total: number }) => (this.progress = p))
   }

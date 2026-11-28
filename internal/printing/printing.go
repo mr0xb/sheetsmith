@@ -13,6 +13,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"sheetsmith/internal/applog"
 )
 
 // Printer is a CUPS destination.
@@ -129,6 +131,7 @@ func run(ctx context.Context, name string, args ...string) (string, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
+	applog.Debugf("print: run %s %s", name, strings.Join(args, " "))
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Env = append(os.Environ(), "LC_ALL=C") // parse untranslated output
 	var stdout, stderr bytes.Buffer

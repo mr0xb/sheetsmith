@@ -143,14 +143,28 @@ internal/
   editor/                app core: state, undo history, pages, sources, previews, export
   presets/               saved adjustment stacks
   userdata/              per-user JSON storage (~/.config/sheetsmith): settings, presets, templates
+  printing/              direct printing through CUPS (lpstat, lp)
+  applog/                in-memory backend log for the Debug Console (also echoed to stderr)
 third_party/oksvg/       vendored SVG renderer with a gradient fix (see PATCHES.md)
 frontend/src/
   lib/state.svelte.ts    global state; mirrors the Go editor's View
   lib/commands.ts        command registry: menus, shortcuts, context menus
   lib/panels.ts          dock panel registry
+  lib/themes.ts          theme list (tokens live in app.css)
+  lib/debuglog.svelte.ts Debug Console log: UI console, API call traces, backend log
   lib/controls/          Spec kind -> control component (ParamForm renders any []Spec)
   components/            title bar, toolbar, canvas, dock, dialogs
 ```
+
+**Debug Console.** View › Debug Console (Ctrl+J, or the bug icon in the
+status bar) docks a log under the canvas. It shows frontend `console` output
+and uncaught errors (*UI*), every backend call with its duration (*API*),
+the backend's own log (*Go*: imports, exports, printing, settings) and
+Wails' messages (*Wails*), with level/source filters and search. It is closed
+by default; the bug icon shows a red count when errors arrive while it's
+closed. In Go, log with `applog.Infof` / `Warnf` / `Errorf` / `Debugf` (the
+standard `log` package is routed there too). The backend keeps the last
+1000 entries, so opening the console shows what happened before.
 
 **One rendering path.** Previews and exports both call `render.RenderCell`.
 The UI loads previews from `/preview/{id}?s=scale&k=key`, rendered by Go.
