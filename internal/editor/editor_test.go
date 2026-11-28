@@ -60,7 +60,10 @@ func TestImportPlaceUndoExport(t *testing.T) {
 	inst, _ := adjust.NewInstance("brightness-contrast")
 	inst.Values["brightness"] = 50.0
 	id0, id1 := res.Added[0], res.Added[1]
-	k1 := v.Stickers[1].PreviewKey
+	// Sources load asynchronously and the preview key includes load status,
+	// so wait for them before capturing a key to compare against.
+	waitAll(t, e)
+	k1 := e.State().Stickers[1].PreviewKey
 	v, err := e.SetAdjustments(id0, []adjust.Instance{inst}, Change{})
 	if err != nil {
 		t.Fatal(err)
