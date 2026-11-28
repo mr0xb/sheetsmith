@@ -1,0 +1,116 @@
+# .rpm and .deb packages, built with nfpm (https://nfpm.goreleaser.com)
+# from the repository root after `make build`:
+#
+#	make packages        # or, by hand:
+#	sh build/linux/stamp-metainfo.sh build/linux/io.github.mr0xb.Sheetsmith.metainfo.xml \
+#	   build/bin/io.github.mr0xb.Sheetsmith.metainfo.xml "$(cat VERSION)"
+#	VERSION=$(cat VERSION) nfpm package -f build/linux/nfpm.yaml -p rpm -t build/bin/
+#
+# The binary is the one `wails build -tags webkit2_41` writes to
+# build/bin/sheetsmith (CI reuses the Linux release binary). It links
+# against WebKitGTK 4.1 and GTK 3, so those are the only dependencies.
+# Desktop, icon and MIME caches are refreshed by the distributions' own
+# file triggers (Fedora) and dpkg triggers (Debian/Ubuntu), so no
+# install scripts are needed.
+name: sheetsmith
+arch: amd64
+platform: linux
+version: ${VERSION}
+version_schema: semver
+release: 1
+section: graphics
+priority: optional
+maintainer: mr0xb <47467008+mr0xb@users.noreply.github.com>
+vendor: mr0xb
+homepage: https://github.com/mr0xb/sheetsmith
+license: MIT
+description: |-
+  Lay out images on printable sticker, label and photo sheets.
+  Sheetsmith arranges images on a sheet (grid, honeycomb, Avery label
+  templates, auto-pack or free placement), adjusts each sticker, and
+  exports print-ready PDFs with cut lines, PNG/JPEG, and SVG/DXF cut
+  files, or prints straight to a CUPS printer.
+
+contents:
+  - src: build/bin/sheetsmith
+    dst: /usr/bin/sheetsmith
+    file_info:
+      mode: 0755
+  - src: build/linux/io.github.mr0xb.Sheetsmith.desktop
+    dst: /usr/share/applications/io.github.mr0xb.Sheetsmith.desktop
+    file_info:
+      mode: 0644
+  # Written by stamp-metainfo.sh with a <release> for this version.
+  - src: build/bin/io.github.mr0xb.Sheetsmith.metainfo.xml
+    dst: /usr/share/metainfo/io.github.mr0xb.Sheetsmith.metainfo.xml
+    file_info:
+      mode: 0644
+  - src: build/linux/io.github.mr0xb.Sheetsmith.mime.xml
+    dst: /usr/share/mime/packages/io.github.mr0xb.Sheetsmith.xml
+    file_info:
+      mode: 0644
+  # One entry per icon (not type: tree) so the package owns only its icon
+  # files, not the hicolor theme's directories.
+  - src: build/linux/icons/hicolor/16x16/apps/io.github.mr0xb.Sheetsmith.png
+    dst: /usr/share/icons/hicolor/16x16/apps/io.github.mr0xb.Sheetsmith.png
+    file_info: { mode: 0644 }
+  - src: build/linux/icons/hicolor/24x24/apps/io.github.mr0xb.Sheetsmith.png
+    dst: /usr/share/icons/hicolor/24x24/apps/io.github.mr0xb.Sheetsmith.png
+    file_info: { mode: 0644 }
+  - src: build/linux/icons/hicolor/32x32/apps/io.github.mr0xb.Sheetsmith.png
+    dst: /usr/share/icons/hicolor/32x32/apps/io.github.mr0xb.Sheetsmith.png
+    file_info: { mode: 0644 }
+  - src: build/linux/icons/hicolor/48x48/apps/io.github.mr0xb.Sheetsmith.png
+    dst: /usr/share/icons/hicolor/48x48/apps/io.github.mr0xb.Sheetsmith.png
+    file_info: { mode: 0644 }
+  - src: build/linux/icons/hicolor/64x64/apps/io.github.mr0xb.Sheetsmith.png
+    dst: /usr/share/icons/hicolor/64x64/apps/io.github.mr0xb.Sheetsmith.png
+    file_info: { mode: 0644 }
+  - src: build/linux/icons/hicolor/128x128/apps/io.github.mr0xb.Sheetsmith.png
+    dst: /usr/share/icons/hicolor/128x128/apps/io.github.mr0xb.Sheetsmith.png
+    file_info: { mode: 0644 }
+  - src: build/linux/icons/hicolor/256x256/apps/io.github.mr0xb.Sheetsmith.png
+    dst: /usr/share/icons/hicolor/256x256/apps/io.github.mr0xb.Sheetsmith.png
+    file_info: { mode: 0644 }
+  - src: build/linux/icons/hicolor/512x512/apps/io.github.mr0xb.Sheetsmith.png
+    dst: /usr/share/icons/hicolor/512x512/apps/io.github.mr0xb.Sheetsmith.png
+    file_info: { mode: 0644 }
+  - src: build/linux/icons/hicolor/scalable/apps/io.github.mr0xb.Sheetsmith.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/io.github.mr0xb.Sheetsmith.svg
+    file_info: { mode: 0644 }
+  - src: LICENSE
+    dst: /usr/share/licenses/sheetsmith/LICENSE
+    packager: rpm
+    type: license
+    file_info:
+      mode: 0644
+  - src: LICENSE
+    dst: /usr/share/doc/sheetsmith/copyright
+    packager: deb
+    file_info:
+      mode: 0644
+
+overrides:
+  # Shared-library capabilities rather than package names, so the same
+  # .rpm installs on Fedora (webkit2gtk4.1, gtk3), RHEL-likes and openSUSE.
+  rpm:
+    depends:
+      - libwebkit2gtk-4.1.so.0()(64bit)
+      - libjavascriptcoregtk-4.1.so.0()(64bit)
+      - libgtk-3.so.0()(64bit)
+      - libc.so.6(GLIBC_2.34)(64bit)
+  # Ubuntu 24.04+ and Debian 13 renamed GTK 3 to libgtk-3-0t64; Debian 12
+  # still has libgtk-3-0.
+  deb:
+    depends:
+      - libwebkit2gtk-4.1-0
+      - libgtk-3-0t64 | libgtk-3-0
+      - libc6 (>= 2.34)
+
+rpm:
+  group: Applications/Multimedia
+  compression: zstd
+  summary: Lay out images on printable sticker, label and photo sheets
+
+deb:
+  compression: xz   # every dpkg reads it (zstd needs dpkg >= 1.21.18)
