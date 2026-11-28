@@ -2,13 +2,17 @@ package editor
 
 import (
 	"image/color"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"sheetsmith/internal/layout"
+	"sheetsmith/internal/render"
 )
 
 // Tests for interactions between features that were built on separate
-// branches: auto-pack rotation × low-res warning, text stickers × low-res.
+// branches: auto-pack rotation × low-res warning, text stickers × low-res,
+// text stickers × project bundles.
 
 // A sticker auto-pack turned 90° prints at the same resolution as upright:
 // DPI is measured in the sticker's own frame, not its rotated footprint.
@@ -42,5 +46,51 @@ func TestTextStickerHasNoDPIWarning(t *testing.T) {
 	}
 	if s.DPIWarning != "" || s.EffectiveDPI != 0 {
 		t.Fatalf("text sticker resolution = %+v", s.Resolution)
+	}
+}
+
+// A bundle with a text sticker (no image file) saves, and reopens with its
+// text intact even after the image files are gone.
+func TestBundleWithTextSticker(t *testing.T) {
+	t.Setenv("SHEETSMITH_CONFIG_DIR", t.TempDir())
+	dir := t.TempDir()
+	img := writePNG(t, dir, "red.png", 40, 30, color.NRGBA{255, 0, 0, 255})
+
+	e := New(nil)
+	e.Import([]string{img}, -1)
+	res := e.AddText(-1, &render.Text{Text: "Hello bundle", Font: "Go"})
+	if len(res.Added) != 1 {
+		t.Fatalf("added %v", res.Added)
+	}
+	if missing := e.MissingSources(); len(missing) != 0 {
+		t.Fatalf("text sticker reported as a missing image: %+v", missing)
+	}
+	v, err := e.SaveBundle(filepath.Join(dir, "labels"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(img); err != nil {
+		t.Fatal(err)
+	}
+
+	e2 := New(nil)
+	if _, err := e2.Open(v.FilePath); err != nil {
+		t.Fatal(err)
+	}
+	waitAll(t, e2)
+	var text, image int
+	for _, s := range e2.State().Stickers {
+		switch {
+		case s.Text != nil && s.Text.Text == "Hello bundle" && s.Source == "":
+			text++
+		case s.Source != "" && s.Status == StatusReady:
+			image++
+		}
+	}
+	if text != 1 || image != 1 {
+		t.Fatalf("after reopening: %d text sticker(s), %d loaded image(s); want 1 and 1", text, image)
+	}
+	if missing := e2.MissingSources(); len(missing) != 0 {
+		t.Fatalf("missing after reopening: %+v", missing)
 	}
 }
