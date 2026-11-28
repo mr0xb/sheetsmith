@@ -106,7 +106,8 @@ edit `VERSION` before merging: an untagged version is released as-is.
   right-click menus, keyboard shortcuts, zoom and pan.
 - **Output**: PDF (all pages in one file, vector cut lines including die-cut
   contours, JPEG or lossless images, embedded sRGB profile), PNG, JPEG (one
-  file per page) at 150/300/600 DPI, plus cut files: **SVG** (cut lines
+  file per page) at 150/300/600 DPI (recorded in the file, so other apps
+  open it at its true printed size), plus cut files: **SVG** (cut lines
   only, or artwork + cut lines, at true physical size, for Cricut, Silhouette
   and Inkscape) and **DXF** (mm or inches, for vinyl/laser cutters and CAD). Options for:
   - *Silhouette print & cut* registration marks (Type 1), with a warning if
@@ -138,7 +139,8 @@ internal/
   render/                sticker -> cell pixels (transform, adjustments, shape mask),
                          die-cut outlines (diecut.go) and contour tracing (contour.go)
   export/                exporters (pdf, raster, svg, dxf), cut geometry (geom.go),
-                         marks; pdfdoc/ minimal PDF writer + sRGB ICC profile
+                         marks; pdfdoc/ minimal PDF writer + sRGB ICC profile;
+                         density/ DPI metadata for PNG (pHYs) and JPEG (JFIF)
   document/              saved project model
   editor/                app core: state, undo history, pages, sources, previews, export
   presets/               saved adjustment stacks
