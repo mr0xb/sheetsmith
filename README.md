@@ -21,6 +21,7 @@ on Windows (`SHEETSMITH_CONFIG_DIR` overrides it):
 | `printers.json` | Print options for each printer, including its alignment offsets. Before it exists, the print options in `settings.json` (`printValues`) are the starting point for every printer. |
 | `presets.json`, `templates.json` | Saved adjustment presets and label templates. |
 | `imports/` | Images pasted or downloaded into a sheet. |
+| `bundles/` | Images unpacked from opened bundles, named by content so each is unpacked once. Safe to delete while the app is closed; bundles unpack again when opened. |
 
 Older versions kept settings in the webview's own storage; they are moved into
 `settings.json` on first launch. The Flatpak keeps its own copy in
@@ -238,6 +239,17 @@ test against another server that serves the same JSON.
     land on 0). Calibrate in the orientation you print in: offsets apply in
     page coordinates.
 - **Projects** save as `.sheetsmith` JSON files that reference the original images.
+  Each image's path is also stored relative to the project, so a folder holding
+  the project and its images can be moved or renamed as a whole.
+  - *File › Save as Bundle…* writes a self-contained `.sheetsmith` file (a zip
+    with the project and a copy of every image, each stored once), to archive a
+    project or send it to someone. It opens without the original images, and
+    later saves keep it a bundle (the title bar shows a *bundle* tag). Open
+    tells the two kinds apart by content, so both use the same extension.
+  - *File › Relink Missing Images…* lists images that are no longer where the
+    project expects. Locate one and any others with the same names in that
+    folder are relinked too (one undo step). Opening a project with missing
+    images offers this in a notification.
 
 ## Architecture
 

@@ -62,6 +62,10 @@ type Sticker struct {
 	// MergedFrom on the stickers generated from it, one per data row.
 	Merge      *merge.Settings `json:"merge,omitempty"`
 	MergedFrom *merge.Origin   `json:"mergedFrom,omitempty"`
+	// RelSource is Source relative to the project file's folder, with
+	// forward slashes, for finding images that moved along with the
+	// project. In a bundle it names the image inside the bundle.
+	RelSource string `json:"relSource,omitempty"`
 }
 
 // Size is a sticker's own size in points.
@@ -273,12 +277,23 @@ func (d *Document) Save(path string) error {
 	return os.Rename(tmp, path)
 }
 
-// Load reads a project file.
+// Load reads a plain project file (Open also reads bundles). Images that
+// are no longer at their saved path are looked for relative to the project.
 func Load(path string) (*Document, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
+	d, err := decode(b, path)
+	if err != nil {
+		return nil, err
+	}
+	d.ResolveSources(filepath.Dir(path))
+	return d, nil
+}
+
+// decode parses project JSON read from path, migrating older versions.
+func decode(b []byte, path string) (*Document, error) {
 	var d Document
 	if err := json.Unmarshal(b, &d); err != nil {
 		return nil, fmt.Errorf("%s is not a valid project: %w", filepath.Base(path), err)

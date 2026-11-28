@@ -27,6 +27,13 @@ export const api = {
   openProject: () => call<View>('OpenProject'),
   saveProject: () => call<View>('SaveProject'),
   saveProjectAs: () => call<View>('SaveProjectAs'),
+  /** Saves the project with copies of its images in one file (app_projects.go). */
+  saveBundleAs: () => call<View>('SaveBundleAs'),
+  saveBundleFile: (path: string) => call<View>('SaveBundleFile', path),
+  openProjectFile: (path: string) => call<View>('OpenProjectFile', path),
+  missingSources: () => call<import('./types').MissingSource[]>('MissingSources'),
+  relinkDialog: (source: string) => call<import('./types').RelinkResult>('RelinkDialog', source),
+  relinkPath: (source: string, path: string) => call<import('./types').RelinkResult>('RelinkPath', source, path),
   undo: () => call<View>('Undo'),
   redo: () => call<View>('Redo'),
 
