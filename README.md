@@ -18,6 +18,7 @@ on Windows (`SHEETSMITH_CONFIG_DIR` overrides it):
 | File | Contents |
 | --- | --- |
 | `settings.json` | Theme, units, panel layout, last exporter/printer and their options. Safe to edit by hand while the app is closed; if it can't be read it is renamed to `settings.json.bad` and defaults are used. |
+| `recent.json` | File › Open Recent: the last 10 projects opened or saved. |
 | `presets.json`, `templates.json` | Saved adjustment presets and label templates. |
 | `imports/` | Images pasted or downloaded into a sheet. |
 
@@ -122,6 +123,10 @@ edit `VERSION` before merging: an untagged version is released as-is.
   *Open in PDF Viewer* is the fallback, and the only option on Windows for
   now: choose *Actual size / 100%* in the viewer's print dialog.
 - **Projects** save as `.sheetsmith` JSON files that reference the original images.
+  *File › Open Recent* (Ctrl+Shift+O opens it from the keyboard; arrow keys
+  and Enter pick a file) lists the last 10 projects opened or saved, newest
+  first. Files that were moved or deleted drop off the list; *Clear Recent*
+  empties it.
 
 ## Architecture
 

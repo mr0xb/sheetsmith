@@ -71,6 +71,12 @@ export const api = {
   pickFile: (title: string, exts: string[]) => call<string>('PickFile', title, exts),
   showInFolder: (path: string) => call<void>('ShowInFolder', path),
 
+  /** File › Open Recent (app_recent.go). */
+  recentFiles: () => call<import('./recent.svelte').RecentFile[]>('RecentFiles'),
+  addRecent: (path: string) => call<import('./recent.svelte').RecentFile[]>('AddRecent', path),
+  clearRecent: () => call<import('./recent.svelte').RecentFile[]>('ClearRecent'),
+  openRecent: (path: string) => call<View>('OpenRecent', path),
+
   /** UI preferences from settings.json in the config directory; null before the first save. */
   loadSettings: () => call<Record<string, unknown> | null>('LoadSettings'),
   saveSettings: (s: object) => call<void>('SaveSettings', s),

@@ -7,21 +7,40 @@
   import logo from '../assets/logo.svg'
   import Icon from './Icon.svelte'
   import Menu from './Menu.svelte'
+  import { recent } from '../lib/recent.svelte'
 
   let open = $state<number | null>(null)
   let anchors: HTMLButtonElement[] = $state([])
 
   function toggle(i: number) {
+    openSub = ''
     open = open === i ? null : i
   }
 
   function hover(i: number) {
-    if (open !== null) open = i
+    if (open !== null && open !== i) {
+      openSub = ''
+      open = i
+    }
   }
 
   function close() {
     open = null
+    openSub = ''
   }
+
+  // File › Open Recent from the keyboard (Mod+Shift+O): open the File menu
+  // with the submenu expanded and its first file focused.
+  let openSub = $state('')
+  let seenRequest = recent.menuRequest
+  $effect(() => {
+    if (recent.menuRequest === seenRequest) return
+    seenRequest = recent.menuRequest
+    const i = menus.findIndex((m) => m.items.includes('file.recent'))
+    if (i < 0) return
+    openSub = 'file.recent'
+    open = i
+  })
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -72,7 +91,7 @@
 {#if open !== null && anchors[open]}
   {@const r = anchors[open].getBoundingClientRect()}
   {#key open}
-    <Menu items={menus[open].items} x={r.left} y={r.bottom + 2} onclose={close} />
+    <Menu items={menus[open].items} x={r.left} y={r.bottom + 2} onclose={close} openSubmenu={openSub} />
   {/key}
 {/if}
 
