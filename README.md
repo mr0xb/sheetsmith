@@ -18,6 +18,7 @@ on Windows (`SHEETSMITH_CONFIG_DIR` overrides it):
 | File | Contents |
 | --- | --- |
 | `settings.json` | Theme, units, panel layout, last exporter/printer and their options. Safe to edit by hand while the app is closed; if it can't be read it is renamed to `settings.json.bad` and defaults are used. |
+| `printers.json` | Print options for each printer, including its alignment offsets. Before it exists, the print options in `settings.json` (`printValues`) are the starting point for every printer. |
 | `presets.json`, `templates.json` | Saved adjustment presets and label templates. |
 | `imports/` | Images pasted or downloaded into a sheet. |
 
@@ -121,6 +122,21 @@ edit `VERSION` before merging: an untagged version is released as-is.
   page size, with the same options as the PDF export (kept separately).
   *Open in PDF Viewer* is the fallback, and the only option on Windows for
   now: choose *Actual size / 100%* in the viewer's print dialog.
+  - Each printer remembers its own print options, so switching printers in
+    the dialog switches its options and alignment offsets too. A printer
+    you haven't changed starts from the defaults (on upgrade, your previous
+    print options).
+  - *Printer alignment*: **Print Test Page** (also File › Print Alignment
+    Test Page…) prints a page on the sheet's paper size with crosses 1 in
+    (½ in on small paper) from each edge, a center cross, 100 mm and 4 in
+    scale-check rulers, and two fold scales. Fold the page in half, edge to
+    edge: the crease is the paper's center, and where it crosses each scale
+    reads how far, and which way, the print is off (in mm or 1/32 in). Enter
+    that under **Enter Measurements** and the printer's Shift right / Shift
+    down are corrected and saved. The test page is printed with the current
+    offsets, so printing it again checks the correction (the creases should
+    land on 0). Calibrate in the orientation you print in: offsets apply in
+    page coordinates.
 - **Projects** save as `.sheetsmith` JSON files that reference the original images.
 
 ## Architecture

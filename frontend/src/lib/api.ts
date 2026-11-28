@@ -2,7 +2,8 @@
 // generates frontend/wailsjs/go/main/App.{js,d.ts}; calling through
 // window.go directly keeps the frontend buildable without that step.
 import type {
-  AboutInfo, AdjustmentInstance, Capabilities, ExportResult, ImportResult, LayoutConfig, Page, Preset, Printer, PrintResult, Values, View,
+  AboutInfo, AdjustmentInstance, Capabilities, ExportResult, ImportResult, LayoutConfig, Page, Preset, Printer, PrintResult, PrintSettings, Values,
+  View,
 } from './types'
 import { debugLog } from './debuglog.svelte'
 
@@ -52,6 +53,14 @@ export const api = {
   print: (v: Values) => call<ExportResult>('Print', v),
   printers: () => call<Printer[]>('Printers'),
   printTo: (printer: string, copies: number, v: Values) => call<PrintResult>('PrintTo', printer, copies, v),
+  /** Print options saved per printer; printer '' = the defaults (PDF viewer). */
+  printSettings: () => call<PrintSettings>('PrintSettings'),
+  savePrintSettings: (printer: string, v: Values) => call<void>('SavePrintSettings', printer, v),
+  /** Applies a test-page measurement (points; + = too far right / too low) and saves the printer's new options. */
+  correctAlignment: (printer: string, v: Values, right: number, down: number) =>
+    call<Values>('CorrectAlignment', printer, v, right, down),
+  printTestPage: (printer: string, v: Values) => call<PrintResult>('PrintTestPage', printer, v),
+  openTestPage: (printer: string, v: Values) => call<void>('OpenTestPage', printer, v),
 
   addPage: () => call<View>('AddPage'),
   removePage: (page: number) => call<View>('RemovePage', page),
