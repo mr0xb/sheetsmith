@@ -114,8 +114,14 @@ edit `VERSION` before merging: an untagged version is released as-is.
   - *Crop marks* for a paper trimmer.
   - A printer *alignment offset* to correct off-center printing.
 
-  Cricut Design Space adds its own marks, so export a PNG without marks
-  for Cricut.
+  Cricut Design Space adds its own marks, so for Cricut export a PNG (or
+  JPEG, or an SVG with artwork) with *Marks › Cricut Print Then Cut*: it
+  draws no marks, but warns before exporting when a page's stickers span
+  more than Design Space's Print Then Cut area (7.44 × 9.94 in on Letter,
+  7.2 × 10.62 in on A4, up to 10.64 × 15.44 in on A3; an *Older Design
+  Space* setting uses the former 6.75 × 9.25 in) or the paper isn't one
+  it supports. While that export setting is selected, the canvas outlines
+  the area on each page, green when the stickers fit and red when they don't.
 - **Printing**: File › Print (Ctrl+P) sends the sheet straight to a printer
   through CUPS (Linux, macOS), always at 100% scale and on paper matching the
   page size, with the same options as the PDF export (kept separately).

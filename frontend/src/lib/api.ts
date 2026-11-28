@@ -8,7 +8,7 @@ import { debugLog } from './debuglog.svelte'
 
 type Fn = (...args: any[]) => Promise<any>
 
-function call<T>(method: string, ...args: unknown[]): Promise<T> {
+export function call<T>(method: string, ...args: unknown[]): Promise<T> {
   const app = (window as any).go?.main?.App as Record<string, Fn> | undefined
   if (!app?.[method]) {
     return Promise.reject(new Error(`Backend method ${method} is unavailable (run with "wails dev")`))

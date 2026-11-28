@@ -9,6 +9,7 @@
   import { stickerContextMenu } from '../lib/commands'
   import { app } from '../lib/state.svelte'
   import type { Cell, Sticker } from '../lib/types'
+  import CricutGuide from './CricutGuide.svelte'
   import Icon from './Icon.svelte'
   import Menu from './Menu.svelte'
   import StickerImage from './StickerImage.svelte'
@@ -368,6 +369,7 @@
           </svg>
         </div>
       {/each}
+      <CricutGuide {z} left={pageLeft} top={pageTop} />
       {#if !arrange || arrange === 'free'}
         <button class="add-page btn" style="left:{pageLeft + (pageW * z) / 2 - 60}px; top:{pageTop(pages - 1) + pageH * z + 14}px" onclick={() => app.act(api.addPage)}>
           <Icon name="plus" size={14} />Add page
