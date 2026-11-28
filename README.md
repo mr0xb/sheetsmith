@@ -5,6 +5,12 @@ photo prints). Import images, arrange them in a grid on a paper size, adjust
 each sticker independently (color, light, effects, placement), and export a
 print-ready PDF with optional cut lines.
 
+## Screenshots
+
+![Sheetsmith 1](assets/sheetsmith_1.png)
+![Sheetsmith 2](assets/sheetsmith_2.png)
+![Sheetsmith 3](assets/sheetsmith_3.png)
+
 Go + [Wails v2](https://wails.io) backend, Svelte 5 frontend. Frameless window
 with a custom title bar and a Settings window (Ctrl+,) with six themes: System,
 Dark, Light, Nord, Dracula and Challenger Deep.
@@ -26,13 +32,12 @@ on Windows (`SHEETSMITH_CONFIG_DIR` overrides it):
 | `bundles/` | Images unpacked from opened bundles, named by content so each is unpacked once. Safe to delete while the app is closed; bundles unpack again when opened. |
 
 Older versions kept settings in the webview's own storage; they are moved into
-`settings.json` on first launch. The Flatpak keeps its own copy in
-`~/.var/app/io.github.mr0xb.Sheetsmith/config/sheetsmith`.
+`settings.json` on first launch. The Flatpak keeps itson `~/.var/app/io.github.mr0xb.Sheetsmith/config/sheetsmith`.
 
 ## Quick start (Fedora)
 
 ```sh
-make deps        # one time: WebKitGTK + GTK dev packages (sudo)
+make deps        # one time: WebKitGTK + GTk dev packages (sudo)
 make dev         # run with hot reload
 make build       # release binary -> build/bin/sheetsmith
 ```
@@ -129,7 +134,7 @@ test against another server that serves the same JSON.
   transparency is kept. If a file is only partly supported (e.g. SVG text,
   extra PDF pages), it still imports and the UI shows a warning explaining what
   was skipped.
-- **Pages**: US Letter/Legal/Tabloid, A3–A6, B5, photo sizes, Super B, custom;
+- **Pages**: US Letter/Legal/Tabold, A3–A6, B5, photo sizes, Super B, custom;
   portrait/landscape; as many sheets as you need (new pages are added when one fills up).
 - **Layouts**:
   - *Grid*: rows × columns or fixed sticker size, optional brick offset.
@@ -170,7 +175,7 @@ test against another server that serves the same JSON.
   "Address 2") are removed. Pages are added as needed. UTF-8 (with or
   without BOM), UTF-16 and Windows-1252 files, quoted fields with commas
   and line breaks, and Excel's `sep=` line are understood.
-  The labels are ordinary stickers you can still edit. The template moves off
+  The labels are ordinary stickers youcan still edit. The template moves off
   the sheet and remembers the data file, so after changing the template or
   the data, *Update labels* in its Text panel regenerates them.
 - **Per-sticker editing**: placement (fit, zoom, pan, rotation, flip, background,
@@ -180,16 +185,9 @@ test against another server that serves the same JSON.
   The cut line is traced as vectors from the artwork (after Remove Background
   and other adjustments), shown dashed on the canvas, and exported for
   cutting machines.
-  plus a non-destructive adjustment stack:
-  - *Cut-out*: Remove Background (auto-detects the backdrop color; keeps
-    enclosed areas like eyes).
-  - *Light*: Brightness/Contrast, Curves (RGB + per channel), Exposure, Levels,
-    Auto Levels, Shadows/Highlights.
-  - *Color*: Hue/Saturation, Vibrance, White Balance, Auto White Balance,
-    Color Balance, Channel Mixer, Selective Color, Gradient Map, Color LUT (.cube).
-  - *Effects*: Black & White, Colorize/Duotone, Invert, Posterize,
-    Threshold/Stencil, Vignette, Film Grain, Halftone/Pop Art, Pixelate.
-  - *Detail*: Gaussian Blur, Sharpen, Clarity.
+- **Effects**: Black & White, Colorize/Duotone, Invert, Posterize,
+  Threshold/Stencil, Vignette, Film Grain, Halftone/Pop Art, Pixelate,
+  Color Control (Hue/Sat, etc), light adjustments, etc.
 - **Print resolution check**: each sticker's effective resolution (pixels of
   the original image per printed inch, after fit, zoom, cropping and the
   die-cut inset) is shown in its Placement panel. Stickers below 150 DPI get
@@ -203,7 +201,7 @@ test against another server that serves the same JSON.
   right-click menus, keyboard shortcuts, zoom and pan.
 - **Output**: PDF (all pages in one file, vector cut lines including die-cut
   contours, JPEG or lossless images, embedded sRGB profile), PNG, JPEG (one
-  file per page) at 150/300/600 DPI (recorded in the file, so other apps
+  file perpage at 150/300/600 DPI (recorded in the file, so other apps
   open it at its true printed size), plus cut files: **SVG** (cut lines
   only, or artwork + cut lines, at true physical size, for Cricut, Silhouette
   and Inkscape) and **DXF** (mm or inches, for vinyl/laser cutters and CAD). Options for:
@@ -211,18 +209,9 @@ test against another server that serves the same JSON.
     stickers sit too close to them.
   - *Crop marks* for a paper trimmer.
   - A printer *alignment offset* to correct off-center printing.
-
-  Cricut Design Space adds its own marks, so for Cricut export a PNG (or
-  JPEG, or an SVG with artwork) with *Marks › Cricut Print Then Cut*: it
-  draws no marks, but warns before exporting when a page's stickers span
-  more than Design Space's Print Then Cut area (7.44 × 9.94 in on Letter,
-  7.2 × 10.62 in on A4, up to 10.64 × 15.44 in on A3; an *Older Design
-  Space* setting uses the former 6.75 × 9.25 in) or the paper isn't one
-  it supports. While that export setting is selected, the canvas outlines
-  the area on each page, green when the stickers fit and red when they don't.
 - **Printing**: File › Print (Ctrl+P) sends the sheet straight to a printer
-  through CUPS (Linux, macOS), always at 100% scale and on paper matching the
-  page size, with the same options as the PDF export (kept separately).
+  through CUPS (Linux, macOS), always at 100% scale and on paper matching
+  the page size, with the same options as the PDF export (kept separately).
   *Open in PDF Viewer* is the fallback, and the only option on Windows for
   now: choose *Actual size / 100%* in the viewer's print dialog.
   - Each printer remembers its own print options, so switching printers in
@@ -232,8 +221,8 @@ test against another server that serves the same JSON.
   - *Printer alignment*: **Print Test Page** (also File › Print Alignment
     Test Page…) prints a page on the sheet's paper size with crosses 1 in
     (½ in on small paper) from each edge, a center cross, 100 mm and 4 in
-    scale-check rulers, and two fold scales. Fold the page in half, edge to
-    edge: the crease is the paper's center, and where it crosses each scale
+    scale-check rulers, and two fold scales. Fold the page in half, edge
+    to edge: the crease is the paper's center, and where it crosses each scale
     reads how far, and which way, the print is off (in mm or 1/32 in). Enter
     that under **Enter Measurements** and the printer's Shift right / Shift
     down are corrected and saved. The test page is printed with the current
@@ -243,9 +232,8 @@ test against another server that serves the same JSON.
 - **Autosave**: 30 seconds after your last change (at most 2 minutes while
   you keep editing), a sheet with unsaved changes, including one never saved,
   is copied to `autosave/` in the config folder. If Sheetsmith crashes or is
-  killed, the next start offers to *Restore* it (as an unsaved sheet with its
-  original file name) or *Discard* it. New and Open ask whether to save
-  unsaved changes first. Project saves are atomic: the file is written in
+  killed, the next start offers to *Restore* it (as anunsaved sheet with its
+  original file name) or *Discard* it. Project saves are atomic: the file is written in
   full to a temporary file and then swapped in, so a crash mid-save never
   leaves a half-written project.
 - **Projects** save as `.sheetsmith` JSON files that reference the original images.
@@ -255,15 +243,11 @@ test against another server that serves the same JSON.
     with the project and a copy of every image, each stored once), to archive a
     project or send it to someone. It opens without the original images, and
     later saves keep it a bundle (the title bar shows a *bundle* tag). Open
-    tells the two kinds apart by content, so both use the same extension.
+    tells the two kinds apart by content, so both use thesame extension.
   - *File › Relink Missing Images…* lists images that are no longer where the
     project expects. Locate one and any others with the same names in that
     folder are relinked too (one undo step). Opening a project with missing
-    images offers this in a notification.
-  - *File › Open Recent* (Ctrl+Shift+O opens it from the keyboard; arrow keys
-    and Enter pick a file) lists the last 10 projects opened or saved, newest
-    first. Files that were moved or deleted drop off the list; *Clear Recent*
-    empties it.
+    images offersin a notification.
 
 ## Architecture
 
@@ -306,8 +290,8 @@ frontend/src/
 
 **Debug Console.** View › Debug Console (Ctrl+J, or the bug icon in the
 status bar) docks a log under the canvas. It shows frontend `console` output
-and uncaught errors (*UI*), every backend call with its duration (*API*),
-the backend's own log (*Go*: imports, exports, printing, settings) and
+and uncetched errors (*UI*), every backend call with its duration (*API*),
+the backend's own log (Go: imports, exports, printing, settings) and
 Wails' messages (*Wails*), with level/source filters and search. It is closed
 by default; the bug icon shows a red count when errors arrive while it's
 closed. In Go, log with `applog.Infof` / `Warnf` / `Errorf` / `Debugf` (the
@@ -335,7 +319,7 @@ frontend code.
 | **Adjustment** | New file in `internal/adjust/`. Use `ChannelCurve` (same curve on R/G/B), `RGBCurves`, `PerPixel`, or `New` for spatial filters; see `brightness_contrast.go`. Its sliders appear in the *Add* menu automatically. |
 | **Placement control** | Add a spec to `render.TransformSpecs()` and read it in `render.RenderCell`/`placement`. |
 | **Layout** | Implement `layout.Layout` (one page of cells) in `internal/layout/` and `Register` it. Optional: `PageSuggester` to choose the paper (see `templates.go`), or `ItemLayout` for layouts where each sticker has its own size (see `pack.go`). Bleed and multi-page support come for free. A cell with `Rotated` set is drawn turned 90° clockwise by the renderer and every exporter; use `Cell.Upright()` for anything measured in the sticker's own frame. |
-| **Label template** | Add an entry to `builtinTemplates` in `layout/templates.go` (the test checks it fits and is centered), or save one from the app. |
+| **Label template** | Add an entry to `builtinTemplates` in `layout/templates.go` (the test checks it fits and is centered), or save one from theapp. |
 | **Paper size** | `layout.RegisterPage(order, layout.PageSize{...})`. |
 | **Export format** | Implement `export.Exporter` and `Register` it; see `raster.go`. Marks and alignment offset options are added automatically (`export.Marks` draws them). |
 | **Built-in preset** | Add to `builtins()` in `internal/presets/presets.go`. |
@@ -373,7 +357,6 @@ func init() {
   in the PDF export) if needed.
 - Silhouette marks use Studio's defaults (5 mm square, 20 mm × 0.5 mm L-marks,
   10 mm inset). Match the inset to Studio's Registration Marks panel.
-
 - `.ai` files need Illustrator's default *Create PDF Compatible File* option.
   Very old PostScript-only `.ai` files are rejected with a message saying so.
 - Color is processed in 8-bit sRGB. ICC profile handling (e.g. CMYK JPEGs,
