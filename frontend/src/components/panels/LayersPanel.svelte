@@ -2,6 +2,7 @@
 <script lang="ts">
   import { api, previewURL } from '../../lib/api'
   import { runCommand, stickerContextMenu } from '../../lib/commands'
+  import { dpiLabel } from '../../lib/resolution'
   import { app } from '../../lib/state.svelte'
   import type { Sticker } from '../../lib/types'
   import Icon from '../Icon.svelte'
@@ -90,6 +91,11 @@
             {#if s.warning}<span class="warn" title={s.warning}>· partly imported</span>{/if}
           </span>
         </div>
+        {#if s.onSheet && s.dpiWarning}
+          <span class="dpi" class:very={s.dpiWarning === 'very-low'} title={dpiLabel(s)}>
+            <Icon name="alert" size={11} />{s.effectiveDpi} DPI
+          </span>
+        {/if}
       </li>
     {/each}
   </ul>
@@ -164,6 +170,23 @@
   }
   .warn {
     color: var(--warning);
+  }
+  .dpi {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 5px;
+    border: 1px solid var(--warning);
+    border-radius: 3px;
+    color: var(--warning);
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .dpi.very {
+    border-color: var(--danger);
+    color: var(--danger);
   }
   .meta .input {
     height: 20px;

@@ -6,6 +6,7 @@
   import { app } from '../lib/state.svelte'
   import type { Values } from '../lib/types'
   import Icon from './Icon.svelte'
+  import LowResNotice from './LowResNotice.svelte'
 
   let exporters = $derived(app.caps?.exporters ?? [])
   let id = $state(app.prefs.lastExporter)
@@ -75,6 +76,7 @@
         {#if values.marks === 'cricut' && cricutProblem()}
           <p class="cricut"><Icon name="alert" size={13} />{cricutProblem()}</p>
         {/if}
+        <LowResNotice />
         <p class="muted note">
           {placed} sticker(s) on {app.view?.pages ?? 1} page(s).
           {#if (app.view?.pages ?? 1) > 1 && ex && !ex.multiPage}Each page is saved as its own file.{/if}

@@ -12,6 +12,7 @@
   import { formatLength } from '../lib/units'
   import AlignmentPanel from './AlignmentPanel.svelte'
   import Icon from './Icon.svelte'
+  import LowResNotice from './LowResNotice.svelte'
 
   const ALIGN_GROUP = 'Printer alignment'
   let printers = $state<Printer[] | null>(null) // null while loading
@@ -188,6 +189,7 @@
         {:else}
           <p class="muted"><Icon name="loader" size={13} class="spin" /> Loading options…</p>
         {/if}
+        <LowResNotice />
         <p class="muted note">
           {placed} sticker(s) on {app.view?.pages ?? 1} page(s), printed at 100% scale on
           {paper}

@@ -70,6 +70,7 @@ type StickerView struct {
 	Error      string `json:"error,omitempty"`
 	Warning    string `json:"warning,omitempty"` // shown but not fatal (e.g. SVG text skipped)
 	OnSheet    bool   `json:"onSheet"`
+	Resolution        // effective print DPI (resolution.go)
 }
 
 // View is the full editor state sent to the UI after every change.
@@ -114,6 +115,7 @@ func (e *Editor) viewLocked() View {
 		v.Stickers[i] = StickerView{
 			Sticker: s, PreviewKey: previewKey(s, cellFor(cells, s.Cell), status),
 			Status: status, Error: msg, Warning: warning, OnSheet: onSheet,
+			Resolution: e.resolution(s, cellFor(cells, s.Cell), onSheet),
 		}
 	}
 	return v

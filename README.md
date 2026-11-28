@@ -156,6 +156,12 @@ test against another server that serves the same JSON.
   - *Effects*: Black & White, Colorize/Duotone, Invert, Posterize,
     Threshold/Stencil, Vignette, Film Grain, Halftone/Pop Art, Pixelate.
   - *Detail*: Gaussian Blur, Sharpen, Clarity.
+- **Print resolution check**: each sticker's effective resolution (pixels of
+  the original image per printed inch, after fit, zoom, cropping and the
+  die-cut inset) is shown in its Placement panel. Stickers below 150 DPI get
+  a badge in the Stickers list (red below 100 DPI), and Export and Print
+  warn before output ("2 stickers will print below 150 DPI"). SVG, PDF and
+  AI files are vector artwork and are never flagged.
 - **Presets**: built-in looks (Pop, Vintage, Comic Dots, Stencil…), and you can
   save your own stacks and apply them to many stickers at once.
 - **Editing**: drag stickers between cells to swap, duplicate or fill the sheet,
