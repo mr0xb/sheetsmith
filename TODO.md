@@ -40,11 +40,39 @@ browser walkthroughs; the UI was also checked in WebKitGTK):
   presets, saved templates, pasted/downloaded images) lives in
   `~/.config/sheetsmith`.
 
+## In progress (2026-11-28)
+
+Each feature is on its own branch off `main` (mail merge is stacked on text
+stickers). Tick items off as the branches are merged.
+
+- [ ] **Low-resolution warning** (`mr0xb/low-res-warning`): effective DPI per
+      sticker, badge below 150 DPI, summary in Export/Print
+- [ ] **Printer calibration page + per-printer settings**
+      (`mr0xb/printer-calibration`): alignment test page with rulers and a
+      scale check; alignment offsets (and print options) saved per printer
+- [ ] **Text stickers** (`mr0xb/text-stickers`): captions/name labels with
+      font, size/auto-fit, style, color, alignment, outline
+- [ ] **Mail merge for labels** (`mr0xb/mail-merge`, on top of text
+      stickers): one label per CSV row, `{{Column}}` placeholders, start at
+      cell N for partly used sheets
+- [ ] **Self-contained projects + relink** (`mr0xb/project-bundles`): save
+      with the images inside, relative-path fallback, relink missing images
+- [ ] **Manual update check** (`mr0xb/update-check`): Help › Check for
+      Updates and a button in About; no automatic network calls
+- [ ] **Linux packages** (`mr0xb/linux-packages`): .rpm, .deb and Flatpak
+      built by CI and attached to each release, with .desktop/metainfo/icons
+- [ ] **Recent files** (`mr0xb/recent-files`): File › Open Recent
+- [ ] **DPI metadata in PNG/JPEG exports** (`mr0xb/export-dpi-metadata`):
+      pHYs / JFIF density
+- [ ] **Cricut print-then-cut area warning** (`mr0xb/cricut-area-warning`)
+- [ ] **Auto-pack 90° rotation** (`mr0xb/pack-rotation`)
+- [ ] **Autosave and crash recovery** (`mr0xb/autosave-recovery`)
+
 ## Next up
 
 - [x] **Put the project in git** and make the first commit. Build numbers
       then come from the commit count, and About shows the commit hash.
-- [ ] **Confirm the first CI release** (`.github/workflows/ci-cd.yml`). Every
+- [x] **Confirm the first CI release** (`.github/workflows/ci-cd.yml`). Every
       push and PR runs `make test`, `go vet` and `svelte-check`; pushes to
       `main` also build natively on Linux, Windows and macOS (universal `.app`,
       zipped) and publish one GitHub release tagged `v<VERSION>`, bumping
@@ -53,7 +81,9 @@ browser walkthroughs; the UI was also checked in WebKitGTK):
   - [x] Commit `build/` (minus `build/bin`): `assets.go` embeds
         `build/appicon.png`, so CI's `go vet` fails without it
   - [x] Merge to `main` (PR #3)
-  - [ ] Check the run for that merge passed and the release has all three binaries
+  - [x] Check the run for that merge passed and the release has all three
+        binaries (v0.1.0 and v0.2.0 were published by CI; the old
+        `v9e93af5` release from before versioning can be deleted)
 - [ ] **Test the native desktop app** (`make dev`). These parts only exist in
       the real window and haven't been exercised:
   - [ ] Moving the frameless window by its title bar, resizing it from the
@@ -75,30 +105,17 @@ browser walkthroughs; the UI was also checked in WebKitGTK):
 ## Backlog
 
 ### Printing & color
-- [ ] CMYK export and printer-profile soft-proofing (needs LittleCMS via
-      cgo + `lcms2-devel`; add as an optional plugin/build tag)
-- [ ] Cricut print-then-cut helper: warn when content exceeds the
-      6.75 × 9.25 in print-then-cut area
-- [ ] Write DPI metadata into PNG/JPEG exports (pHYs / JFIF density)
 - [ ] Round/square sticker-sheet templates (e.g. Avery 22807): only add
       with measurements verified from the manufacturer's template files
 
 ### Editing
-- [ ] Text stickers (captions/name labels: font, color, outline); this is a
-      new non-image layer type
-- [ ] Edit several selected stickers at once (today: copy-to-selected commands)
 - [ ] Eyedropper for Remove Background / color controls (WebKitGTK's color
       input has no picker)
-- [ ] Before/after compare (hold `\`), histogram panel, undo history panel
 - [ ] Free placement: snapping, alignment/distribute, rotation handle
-- [ ] Auto-pack: allow 90° rotation to fit more per page
 - [ ] Die-cut: option to keep interior holes (currently always filled)
 
 ### Projects & files
-- [ ] Relink missing images when a project's files have moved
-- [ ] "Collect for output": save a project with copies of its images
 - [ ] Clean up unused pasted/downloaded images in `~/.config/sheetsmith/imports`
-- [ ] Recent files list
 
 ### Formats
 - [ ] Full-fidelity SVG (text, masks, filters) via resvg, replacing
@@ -115,8 +132,6 @@ browser walkthroughs; the UI was also checked in WebKitGTK):
 - [ ] Commit the browser smoke tests (Playwright scripts against
       `make browserdev`) and the WebKitGTK offscreen screenshot script, then
       run them in the CI workflow
-- [ ] Direct printing on Windows (no CUPS; would need the Win32 print
-      spooler, or a bundled PDF renderer)
 - [ ] Windows and macOS builds: CI produces them, but they haven't been
       launched yet (macOS frameless window loses the traffic-light buttons,
       so the custom ones are used everywhere)
@@ -124,6 +139,16 @@ browser walkthroughs; the UI was also checked in WebKitGTK):
       (it must build on an arm64 runner; CGO + GTK can't be cross-compiled
       from amd64 with plain `GOARCH`)
 - [ ] Keyboard navigation and accessibility for the canvas
+
+### Later (bigger features, after everything above)
+- [ ] Edit several selected stickers at once (today: copy-to-selected commands)
+- [ ] Before/after compare (hold `\`), histogram panel, undo history panel
+- [ ] Direct printing on Windows (no CUPS; would need the Win32 print
+      spooler, or a bundled PDF renderer)
+- [ ] CMYK export and printer-profile soft-proofing (needs LittleCMS via
+      cgo + `lcms2-devel`; add as an optional plugin/build tag)
+- [ ] QR codes and barcodes as a sticker kind (builds on text stickers and
+      mail merge: one code per CSV row)
 
 ## Developer notes
 
