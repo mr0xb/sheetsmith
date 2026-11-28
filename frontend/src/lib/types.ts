@@ -117,3 +117,5 @@ export interface Preset { name: string; builtin?: boolean; adjustments: Adjustme
 export interface ExportResult { paths: string[] | null; warnings: string[] | null }
 export interface Printer { name: string; default: boolean }
 export interface PrintResult { job: string; warnings: string[] | null }
+/** Print options per printer (printers.json; see internal/printing/settings.go). */
+export interface PrintSettings { default: Values | null; printers: Record<string, Values> | null }

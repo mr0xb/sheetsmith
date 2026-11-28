@@ -1,29 +1,52 @@
 <!-- File › Print: sends the sheet straight to a printer (CUPS on Linux and
-     macOS) at 100% scale, or opens it as a PDF in the system viewer. -->
+     macOS) at 100% scale, or opens it as a PDF in the system viewer. The
+     options (the PDF exporter's) are remembered per printer in printers.json,
+     including each printer's alignment offsets (see AlignmentPanel). -->
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onDestroy, onMount } from 'svelte'
   import { api } from '../lib/api'
   import ParamForm from '../lib/controls/ParamForm.svelte'
+  import { printAlign } from '../lib/printAlign.svelte'
   import { app } from '../lib/state.svelte'
-  import type { Printer, Values } from '../lib/types'
+  import type { Printer, PrintSettings, Values } from '../lib/types'
   import { formatLength } from '../lib/units'
+  import AlignmentPanel from './AlignmentPanel.svelte'
   import Icon from './Icon.svelte'
 
-  let pdf = $derived(app.caps?.exporters.find((e) => e.id === 'pdf'))
-  let values = $derived<Values>({
-    ...Object.fromEntries((pdf?.params ?? []).map((p) => [p.key, p.default])),
-    ...app.prefs.printValues,
-  })
+  const ALIGN_GROUP = 'Printer alignment'
   let printers = $state<Printer[] | null>(null) // null while loading
   let listError = $state('')
   let printer = $state('')
+  let pdf = $derived(app.caps?.exporters.find((e) => e.id === 'pdf'))
+  let mainSpecs = $derived(pdf?.params.filter((p) => p.group !== ALIGN_GROUP) ?? [])
+  let alignSpecs = $derived(pdf?.params.filter((p) => p.group === ALIGN_GROUP) ?? [])
+  /** null while loading. Printer '' (no printers) uses the defaults. */
+  let settings = $state<PrintSettings | null>(null)
+  let values = $derived<Values>({
+    ...Object.fromEntries((pdf?.params ?? []).map((p) => [p.key, p.default])),
+    ...((printer && settings?.printers?.[printer]) || settings?.default || {}),
+  })
+  let ownSettings = $derived(!!printer && !!settings?.printers?.[printer])
+  let alignOpen = $state(false)
   let copies = $state(1)
   let working = $state<'print' | 'viewer' | null>(null)
   let placed = $derived(app.view?.stickers.filter((s) => s.onSheet).length ?? 0)
   let pageName = $derived(app.caps?.pages.find((p) => p.id === app.view?.page.sizeId)?.name)
+  let paper = $derived(
+    pageName ?? (app.view ? `${formatLength(app.view.pageW, app.unit)} × ${formatLength(app.view.pageH, app.unit)}` : 'the page size'),
+  )
   let canPrint = $derived(!working && placed > 0 && !!printer)
 
   onMount(async () => {
+    alignOpen = printAlign.open // File › Printer Alignment Test Page…
+    printAlign.open = false
+    api
+      .printSettings()
+      .then((s) => (settings = s))
+      .catch((e) => {
+        settings = { default: app.prefs.printValues, printers: {} }
+        app.error(e)
+      })
     try {
       const list = await api.printers()
       printers = list
@@ -38,9 +61,48 @@
   const label = (name: string) => name.replaceAll('_', ' ')
 
   function choose(name: string) {
+    void flushSave() // the previous printer's pending change
     printer = name
     app.prefs.lastPrinter = name
   }
+
+  // Option changes are saved for the selected printer shortly after the
+  // last edit (sliders send many), and right away on close or printer change.
+  let saveTimer: ReturnType<typeof setTimeout> | undefined
+  let pendingSave: [string, Values] | null = null
+
+  function store(v: Values) {
+    if (!settings) return
+    if (printer) settings.printers = { ...(settings.printers ?? {}), [printer]: v }
+    else settings.default = v
+  }
+
+  function setValues(v: Values) {
+    store(v)
+    pendingSave = [printer, $state.snapshot(v)]
+    clearTimeout(saveTimer)
+    saveTimer = setTimeout(flushSave, 300)
+  }
+
+  async function flushSave() {
+    clearTimeout(saveTimer)
+    const p = pendingSave
+    pendingSave = null
+    if (!p) return
+    try {
+      await api.savePrintSettings(p[0], p[1])
+    } catch (e) {
+      app.error(e)
+    }
+  }
+
+  /** The alignment panel saved corrected options (Go already wrote them). */
+  function aligned(v: Values) {
+    if (pendingSave?.[0] === printer) pendingSave = null // superseded: the correction includes those edits
+    store(v)
+  }
+
+  onDestroy(() => void flushSave())
 
   async function run(kind: 'print' | 'viewer') {
     working = kind
@@ -68,7 +130,9 @@
   }
 
   function close() {
-    if (!working) app.printOpen = false
+    if (working) return
+    void flushSave()
+    app.printOpen = false
   }
 </script>
 
@@ -107,10 +171,26 @@
         {/if}
       </div>
       <div class="options">
-        {#if pdf}<ParamForm specs={pdf.params} {values} onchange={(v) => (app.prefs.printValues = v)} />{/if}
+        {#if pdf && settings && printers !== null}
+          <div class="for">
+            {#if printer}
+              Options for <b title={printer}>{label(printer)}</b>
+              <span class="muted">{ownSettings ? '· saved for this printer' : '· not changed for this printer yet'}</span>
+            {:else}
+              Options
+            {/if}
+          </div>
+          <ParamForm specs={mainSpecs} {values} onchange={setValues} />
+          <div class="align">
+            <ParamForm specs={alignSpecs} {values} onchange={setValues} />
+            <AlignmentPanel {printer} {values} {paper} direct={!!printers.length} bind:expanded={alignOpen} onapplied={aligned} />
+          </div>
+        {:else}
+          <p class="muted"><Icon name="loader" size={13} class="spin" /> Loading options…</p>
+        {/if}
         <p class="muted note">
           {placed} sticker(s) on {app.view?.pages ?? 1} page(s), printed at 100% scale on
-          {pageName ?? (app.view ? `${formatLength(app.view.pageW, app.unit)} × ${formatLength(app.view.pageH, app.unit)}` : 'the page size')}
+          {paper}
           paper. Load matching paper in the printer.
         </p>
       </div>
@@ -247,6 +327,16 @@
     flex: 1;
     padding: 14px;
     overflow-y: auto;
+  }
+  .for {
+    margin-bottom: 10px;
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .align {
+    margin-top: 8px;
   }
   .note {
     margin: 14px 0 0;
