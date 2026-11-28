@@ -16,6 +16,14 @@ export interface Command {
   run: () => void
   enabled?: () => boolean
   checked?: () => boolean
+  /** Makes the item open a submenu listing these command IDs ('-' = separator). */
+  submenu?: () => string[]
+  /** Called when the submenu opens (e.g. to refresh its contents). */
+  onSubmenuOpen?: () => void
+  /** Secondary text shown dimmed where the shortcut goes, e.g. a folder. */
+  detail?: () => string
+  /** Tooltip for the menu item. */
+  tooltip?: () => string
 }
 
 export const REPO_URL = 'https://github.com/mr0xb/sheetsmith'
@@ -191,7 +199,7 @@ export const menus: { label: string; items: string[] }[] = [
   {
     label: 'File',
     items: [
-      'file.new', 'file.open', '-', 'file.save', 'file.saveAs', 'file.saveBundle', '-', 'file.import', 'file.importURL', 'file.mailMerge',
+      'file.new', 'file.open', 'file.recent', '-', 'file.save', 'file.saveAs', 'file.saveBundle', '-', 'file.import', 'file.importURL', 'file.mailMerge',
       'file.relink', '-', 'file.export', 'file.print', 'file.printTestPage', '-', 'app.quit',
     ],
   },

@@ -19,6 +19,7 @@ on Windows (`SHEETSMITH_CONFIG_DIR` overrides it):
 | --- | --- |
 | `settings.json` | Theme, units, panel layout, last exporter/printer and their options. Safe to edit by hand while the app is closed; if it can't be read it is renamed to `settings.json.bad` and defaults are used. |
 | `printers.json` | Print options for each printer, including its alignment offsets. Before it exists, the print options in `settings.json` (`printValues`) are the starting point for every printer. |
+| `recent.json` | File › Open Recent: the last 10 projects opened or saved. |
 | `presets.json`, `templates.json` | Saved adjustment presets and label templates. |
 | `imports/` | Images pasted or downloaded into a sheet. |
 | `bundles/` | Images unpacked from opened bundles, named by content so each is unpacked once. Safe to delete while the app is closed; bundles unpack again when opened. |
@@ -250,6 +251,10 @@ test against another server that serves the same JSON.
     project expects. Locate one and any others with the same names in that
     folder are relinked too (one undo step). Opening a project with missing
     images offers this in a notification.
+  - *File › Open Recent* (Ctrl+Shift+O opens it from the keyboard; arrow keys
+    and Enter pick a file) lists the last 10 projects opened or saved, newest
+    first. Files that were moved or deleted drop off the list; *Clear Recent*
+    empties it.
 
 ## Architecture
 
