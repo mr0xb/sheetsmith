@@ -1,6 +1,7 @@
 <!-- Export dialog. Exporters and their options come from Go. Printing has its own dialog (PrintDialog). -->
 <script lang="ts">
   import { api } from '../lib/api'
+  import { cricutProblem } from '../lib/cricut.svelte'
   import ParamForm from '../lib/controls/ParamForm.svelte'
   import { app } from '../lib/state.svelte'
   import type { Values } from '../lib/types'
@@ -71,6 +72,9 @@
       </div>
       <div class="options">
         {#if ex}<ParamForm specs={ex.params} {values} onchange={set} />{/if}
+        {#if values.marks === 'cricut' && cricutProblem()}
+          <p class="cricut"><Icon name="alert" size={13} />{cricutProblem()}</p>
+        {/if}
         <p class="muted note">
           {placed} sticker(s) on {app.view?.pages ?? 1} page(s).
           {#if (app.view?.pages ?? 1) > 1 && ex && !ex.multiPage}Each page is saved as its own file.{/if}
@@ -171,6 +175,22 @@
     margin: 14px 0 0;
     font-size: 11px;
     line-height: 1.5;
+  }
+  .cricut {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+    margin: 12px 0 0;
+    padding: 8px 10px;
+    border: 1px solid var(--danger);
+    border-radius: 5px;
+    color: var(--danger);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .cricut :global(svg) {
+    flex: none;
+    margin-top: 2px;
   }
   .progress {
     height: 3px;
