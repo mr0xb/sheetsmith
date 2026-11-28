@@ -19,6 +19,7 @@ on Windows (`SHEETSMITH_CONFIG_DIR` overrides it):
 | --- | --- |
 | `settings.json` | Theme, units, panel layout, last exporter/printer and their options. Safe to edit by hand while the app is closed; if it can't be read it is renamed to `settings.json.bad` and defaults are used. |
 | `presets.json`, `templates.json` | Saved adjustment presets and label templates. |
+| `autosave/` | A copy of the open sheet while it has unsaved changes (see Autosave below). Removed when you save, discard the changes or quit normally. |
 | `imports/` | Images pasted or downloaded into a sheet. |
 
 Older versions kept settings in the webview's own storage; they are moved into
@@ -121,6 +122,14 @@ edit `VERSION` before merging: an untagged version is released as-is.
   page size, with the same options as the PDF export (kept separately).
   *Open in PDF Viewer* is the fallback, and the only option on Windows for
   now: choose *Actual size / 100%* in the viewer's print dialog.
+- **Autosave**: 30 seconds after your last change (at most 2 minutes while
+  you keep editing), a sheet with unsaved changes, including one never saved,
+  is copied to `autosave/` in the config folder. If Sheetsmith crashes or is
+  killed, the next start offers to *Restore* it (as an unsaved sheet with its
+  original file name) or *Discard* it. New and Open ask whether to save
+  unsaved changes first. Project saves are atomic: the file is written in
+  full to a temporary file and then swapped in, so a crash mid-save never
+  leaves a half-written project.
 - **Projects** save as `.sheetsmith` JSON files that reference the original images.
 
 ## Architecture

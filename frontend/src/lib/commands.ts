@@ -4,6 +4,7 @@
 // everywhere.
 import { BrowserOpenURL, Quit } from '../../wailsjs/runtime/runtime'
 import { api } from './api'
+import { confirmDiscard } from './confirm.svelte'
 import { app } from './state.svelte'
 
 export interface Command {
@@ -94,8 +95,14 @@ const rotateBy = (deg: number) =>
 
 registerCommands(
   // File
-  { id: 'file.new', label: 'New Sheet', shortcut: 'Mod+N', run: () => app.act(api.newDocument) },
-  { id: 'file.open', label: 'Open…', shortcut: 'Mod+O', run: () => app.act(api.openProject) },
+  {
+    id: 'file.new', label: 'New Sheet', shortcut: 'Mod+N',
+    run: async () => (await confirmDiscard('starting a new sheet')) && app.act(api.newDocument),
+  },
+  {
+    id: 'file.open', label: 'Open…', shortcut: 'Mod+O',
+    run: async () => (await confirmDiscard('opening another sheet')) && app.act(api.openProject),
+  },
   { id: 'file.save', label: 'Save', shortcut: 'Mod+S', run: () => app.act(api.saveProject), enabled: hasDoc },
   { id: 'file.saveAs', label: 'Save As…', shortcut: 'Mod+Shift+S', run: () => app.act(api.saveProjectAs), enabled: hasDoc },
   { id: 'file.import', label: 'Import Images…', shortcut: 'Mod+I', run: () => app.importFiles(-1) },

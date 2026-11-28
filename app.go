@@ -45,6 +45,8 @@ type App struct {
 	emit func(name string, data ...any)
 	// settingsMu serializes settings.json writes (each call runs on its own goroutine).
 	settingsMu sync.Mutex
+	// autosave copies unsaved work to the config folder (app_autosave.go).
+	autosave autosaveLoop
 }
 
 // NewApp creates the application.
@@ -58,6 +60,7 @@ func NewApp() *App {
 	a.ed = editor.New(func() { a.emit("sources-changed") })
 	a.streamLogs()
 	loadUserTemplates()
+	a.startAutosave()
 	return a
 }
 
