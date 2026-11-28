@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f9cf9"/><stop offset="1" stop-color="#7c4dff"/>
+    </linearGradient>
+    <linearGradient id="flap" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b9c4dc"/>
+    </linearGradient>
+    <linearGradient id="star" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#ff6a3d"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#1a0f4d" flood-opacity=".35"/>
+    </filter>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="172" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="9" stroke-dasharray="20 15" stroke-linecap="round"/>
+  <g filter="url(#shadow)">
+    <path d="M394.64 275.48 A140 140 0 1 0 275.48 394.64 Z" fill="#fff"/>
+    <path d="M236.00 162.00 L254.81 210.11 L306.38 213.13 L266.43 245.89 L279.50 295.87 L236.00 268.00 L192.50 295.87 L205.57 245.89 L165.62 213.13 L217.19 210.11Z" fill="url(#star)" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M394.64 275.48 A140 140 0 0 0 275.48 394.64 Z" fill="url(#flap)"/>
+  </g>
+</svg>

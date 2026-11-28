@@ -1,0 +1,204 @@
+/* Theme tokens. Every component uses these variables, so a new theme is just
+   another [data-theme] block. */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-app: #1e1e1e;
+  --bg-chrome: #252525; /* title bar, tool strip, status bar */
+  --bg-panel: #2c2c2c;
+  --bg-panel-head: #333333;
+  --bg-input: #1c1c1c;
+  --bg-hover: #3a3a3a;
+  --bg-active: #464646;
+  --bg-pasteboard: #181818;
+  --bg-menu: #2f2f2f;
+  --border: #3e3e3e;
+  --border-strong: #555;
+  --text: #dcdcdc;
+  --text-dim: #9b9b9b;
+  --text-faint: #6c6c6c;
+  --accent: #3b8eea;
+  --accent-hover: #5aa1f0;
+  --accent-soft: rgba(59, 142, 234, 0.18);
+  --accent-text: #ffffff;
+  --danger: #e5534b;
+  --warning: #d29922;
+  --success: #3fb950;
+  --cell-empty: rgba(0, 0, 0, 0.07);
+  --cell-line: rgba(0, 0, 0, 0.28);
+  --page-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
+  --menu-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --slider-track: #4a4a4a;
+  --close-hover: #e81123;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239b9b9b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg-app: #e8e8e8;
+  --bg-chrome: #f0f0f0;
+  --bg-panel: #f7f7f7;
+  --bg-panel-head: #ececec;
+  --bg-input: #ffffff;
+  --bg-hover: #e1e1e1;
+  --bg-active: #d4d4d4;
+  --bg-pasteboard: #cfcfcf;
+  --bg-menu: #fbfbfb;
+  --border: #d2d2d2;
+  --border-strong: #b5b5b5;
+  --text: #1f1f1f;
+  --text-dim: #5f5f5f;
+  --text-faint: #9a9a9a;
+  --accent: #1473e6;
+  --accent-hover: #0d66d0;
+  --accent-soft: rgba(20, 115, 230, 0.14);
+  --accent-text: #ffffff;
+  --danger: #d1242f;
+  --warning: #9a6700;
+  --success: #1a7f37;
+  --cell-empty: rgba(0, 0, 0, 0.04);
+  --cell-line: rgba(0, 0, 0, 0.22);
+  --page-shadow: 0 2px 12px rgba(0, 0, 0, 0.22);
+  --menu-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  --slider-track: #c4c4c4;
+  --close-hover: #e81123;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235f5f5f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-app);
+  color: var(--text);
+  font: 12px/1.4 system-ui, -apple-system, 'Segoe UI', 'Inter', 'Cantarell', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* Shared control styles */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-panel-head);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.btn.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.btn.ghost {
+  background: transparent;
+  border-color: transparent;
+}
+.btn.ghost:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+.btn.icon {
+  width: 26px;
+  padding: 0;
+}
+.btn.small {
+  height: 22px;
+  font-size: 11px;
+}
+
+.input,
+select.input {
+  height: 24px;
+  line-height: 22px;
+  padding: 0 6px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  outline: none;
+  min-width: 0;
+}
+.input:focus {
+  border-color: var(--accent);
+}
+/* Selects are drawn by us, not the platform: WebKitGTK (Linux) applies GTK
+   theme padding to native selects, which clips the text in a short box. */
+select.input {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 26px;
+  line-height: 24px;
+  padding: 0 26px 0 8px;
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 10px 6px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  cursor: pointer;
+}
+select.input:hover {
+  border-color: var(--border-strong);
+}
+select.input option,
+select.input optgroup {
+  background: var(--bg-menu);
+  color: var(--text);
+}
+
+input,
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 6px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.muted {
+  color: var(--text-dim);
+}
