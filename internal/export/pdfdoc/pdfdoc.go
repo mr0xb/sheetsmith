@@ -1,6 +1,7 @@
 // Package pdfdoc is a minimal PDF 1.4 writer: pages, RGB images with
-// optional alpha (soft mask), and stroked vector paths. It is all Sheetsmith
-// needs for print sheets, with no external dependencies.
+// optional alpha (soft mask), stroked and filled vector paths, and text in
+// the standard Helvetica fonts. It is all Sheetsmith needs for print sheets
+// and test pages, with no external dependencies.
 package pdfdoc
 
 import (
@@ -16,7 +17,8 @@ import (
 type Doc struct {
 	objs   []*bytes.Buffer // index i is object number i+1
 	pages  []int
-	iccObj int // sRGB ICC profile stream, if UseSRGB was called
+	iccObj int          // sRGB ICC profile stream, if UseSRGB was called
+	fonts  map[Font]int // font objects, added on first use
 }
 
 // New creates a document. Objects 1 and 2 are reserved for catalog and page tree.
@@ -114,6 +116,7 @@ type Page struct {
 	w, h   float64
 	ops    bytes.Buffer
 	images map[int]string
+	fonts  map[int]string // font object -> resource name
 }
 
 // AddPage starts a new page of the given size in points.
@@ -173,6 +176,23 @@ func (pa *Path) Stroke(width float64, r, g, b uint8, dash []float64) {
 	fmt.Fprintf(&pa.p.ops, "q %s RG %s w %s%sS Q\n", rgb(r, g, b), num(width), d, pa.ops.String())
 }
 
+// Fill paints the inside of the path (nonzero winding rule).
+func (pa *Path) Fill(r, g, b uint8) {
+	fmt.Fprintf(&pa.p.ops, "q %s rg %sf Q\n", rgb(r, g, b), pa.ops.String())
+}
+
+// Circle adds a closed circle (four Bézier arcs) to the path.
+func (pa *Path) Circle(cx, cy, radius float64) *Path {
+	const k = 0.5522847498 // control point distance for a quarter circle
+	c := radius * k
+	pa.MoveTo(cx+radius, cy)
+	pa.CurveTo(cx+radius, cy+c, cx+c, cy+radius, cx, cy+radius)
+	pa.CurveTo(cx-c, cy+radius, cx-radius, cy+c, cx-radius, cy)
+	pa.CurveTo(cx-radius, cy-c, cx-c, cy-radius, cx, cy-radius)
+	pa.CurveTo(cx+c, cy-radius, cx+radius, cy-c, cx+radius, cy)
+	return pa.Close()
+}
+
 // Finish adds the page to the document.
 func (p *Page) Finish() {
 	d := p.doc
@@ -181,9 +201,17 @@ func (p *Page) Finish() {
 	for obj, name := range p.images {
 		res += fmt.Sprintf("/%s %d 0 R ", name, obj)
 	}
+	fonts := ""
+	if len(p.fonts) > 0 {
+		fonts = "/Font << "
+		for obj, name := range p.fonts {
+			fonts += fmt.Sprintf("/%s %d 0 R ", name, obj)
+		}
+		fonts += ">> "
+	}
 	n := d.reserve()
-	d.set(n, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources << /XObject << %s>> >> /Contents %d 0 R >>",
-		num(p.w), num(p.h), res, content)
+	d.set(n, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources << /XObject << %s>> %s>> /Contents %d 0 R >>",
+		num(p.w), num(p.h), res, fonts, content)
 	d.pages = append(d.pages, n)
 }
 
