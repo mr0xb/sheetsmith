@@ -54,7 +54,7 @@
     {/if}
   {/if}
   <ParamForm
-    specs={app.caps?.transform ?? []}
+    specs={(app.caps?.transform ?? []).filter((t) => !(t.key === 'fit' && s.text && !s.source))}
     values={s.transform}
     onchange={(v: Values, c: boolean) => app.setTransform(s.id, v, c)}
   />

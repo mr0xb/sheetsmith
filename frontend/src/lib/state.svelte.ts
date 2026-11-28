@@ -5,7 +5,7 @@
 import { EventsOn } from '../../wailsjs/runtime/runtime'
 import { api } from './api'
 import { debugLog } from './debuglog.svelte'
-import type { AdjustmentInstance, Capabilities, LayoutConfig, Page, Preset, Sticker, Values, View } from './types'
+import type { AdjustmentInstance, Capabilities, LayoutConfig, Page, Preset, Sticker, TextLayer, Values, View } from './types'
 import { isTheme, type Theme } from './themes'
 import { unitById } from './units'
 
@@ -298,6 +298,12 @@ class AppState {
     const s = this.view?.stickers.find((s) => s.id === id)
     if (s) s.adjustments = stack
     this.queue('adjust:' + id, () => api.setAdjustments(id, $state.snapshot(stack), continuous))
+  }
+
+  setText(id: string, text: TextLayer, continuous = false) {
+    const s = this.view?.stickers.find((s) => s.id === id)
+    if (s) s.text = text
+    this.queue('text:' + id, () => api.setText(id, $state.snapshot(text), continuous))
   }
 
   setStickerSize(id: string, w: number, h: number, continuous = false) {

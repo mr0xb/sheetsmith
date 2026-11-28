@@ -72,6 +72,8 @@ export interface Sticker {
   adjustments: AdjustmentInstance[]
   size?: { w: number; h: number } // own size (item layouts)
   pos?: { x: number; y: number; page: number } // free placement
+  /** Text layer: text stickers have it and no source; on an image it's drawn on top. */
+  text?: TextLayer
   previewKey: string
   status: 'loading' | 'ready' | 'error'
   error?: string
@@ -95,6 +97,10 @@ export interface View {
   filePath: string
   dirty: boolean
 }
+
+export interface TextLayer { text: string; font: string; style: Values }
+export interface FontFamily { name: string; builtin: boolean; styles: string[] }
+export interface TextOptions { style: Spec[]; fonts: FontFamily[]; defaultFont: string }
 
 export interface ImportResult { view: View; added: string[]; skipped: string[] }
 

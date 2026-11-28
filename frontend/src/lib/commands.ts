@@ -186,7 +186,7 @@ export const menus: { label: string; items: string[] }[] = [
   {
     label: 'Sticker',
     items: [
-      'sticker.duplicate', 'sticker.fill', '-', 'sticker.rotateLeft', 'sticker.rotateRight', 'sticker.flipH', 'sticker.flipV',
+      'sticker.addText', 'sticker.editText', '-', 'sticker.duplicate', 'sticker.fill', '-', 'sticker.rotateLeft', 'sticker.rotateRight', 'sticker.flipH', 'sticker.flipV',
       'sticker.resetTransform', '-', 'sticker.copyBorder', 'sticker.copyAdjustments', 'sticker.copyAll', 'sticker.clearAdjustments', '-', 'sheet.arrange', 'page.add', 'page.removeEmpty',
     ],
   },
