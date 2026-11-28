@@ -24,7 +24,7 @@ import (
 )
 
 var noDialogs = map[string]bool{
-	"OpenProject": true, "SaveProjectAs": true, "ImportDialog": true, "Export": true, "SaveProject": true, "PickFile": true, "Print": true,
+	"OpenProject": true, "SaveProjectAs": true, "ImportDialog": true, "Export": true, "SaveProject": true, "PickFile": true, "Print": true, "OpenTestPage": true,
 }
 
 const shim = `<script>
