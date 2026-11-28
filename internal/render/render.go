@@ -106,6 +106,12 @@ func CutContour(req Request) (loops [][][2]float64, ok bool) {
 // renderCell does the work; with wantCut it also returns the die-cut
 // outline coverage at the cut line (without bleed).
 func renderCell(req Request, wantCut bool) (*image.NRGBA, []float32) {
+	if req.Cell.Rotated { // render the sticker upright, then turn it onto the page
+		up := req
+		up.Cell = req.Cell.Upright()
+		img, cut := renderCell(up, wantCut)
+		return rotateCW(img), rotateCoverageCW(cut, img.Rect.Dx(), img.Rect.Dy())
+	}
 	w, h := req.PixelSize()
 	t := params.Normalize(TransformSpecs(), req.Transform)
 	bpx := req.Cell.Bleed * req.PxPerPt
@@ -174,7 +180,8 @@ func fillUnder(img *image.NRGBA, c params.RGB) {
 
 // SourceScale returns how many output pixels one source pixel covers for a
 // source of sw×sh drawn into a cw×ch pixel cell. Above 1 the source is being
-// enlarged, so callers may want a higher-resolution source.
+// enlarged, so callers may want a higher-resolution source. cw×ch is the
+// sticker's own (upright) size: see layout.Cell.Upright.
 func SourceScale(sw, sh, cw, ch float64, transform params.Values) float64 {
 	m := placement(sw, sh, cw, ch, params.Normalize(TransformSpecs(), transform))
 	return math.Max(math.Hypot(m[0], m[3]), math.Hypot(m[1], m[4]))

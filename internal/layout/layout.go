@@ -48,6 +48,32 @@ type Cell struct {
 	Bleed float64 `json:"bleed"`
 	// Points is the outline for polygon shapes (hexagon), in page points.
 	Points [][2]float64 `json:"points,omitempty"`
+	// Rotated means the sticker is turned a quarter turn clockwise on the
+	// page (auto-pack with rotation). Rect is its footprint on the page; the
+	// sticker itself is Upright(). Renderers draw the upright sticker and
+	// turn the result, so every output agrees.
+	Rotated bool `json:"rotated,omitempty"`
+}
+
+// Upright returns the cell in the sticker's own orientation: for a Rotated
+// cell, the rect turned back a quarter turn about its center (W and H
+// swapped). Use it for anything measured in the sticker's frame (render
+// size, source resolution). Unrotated cells are returned unchanged.
+//
+// Turning the upright cell's shape clockwise gives exactly the footprint's
+// own shape (rect, rounded, ellipse; a pointy-top hexagon becomes flat-top),
+// so cut lines can always be drawn from the footprint.
+func (c Cell) Upright() Cell {
+	if !c.Rotated {
+		return c
+	}
+	r := c.Rect
+	c.Rect = Rect{r.X + (r.W-r.H)/2, r.Y + (r.H-r.W)/2, r.H, r.W}
+	c.Rotated = false
+	if c.Points != nil {
+		c.Points = c.Polygon()
+	}
+	return c
 }
 
 // Polygon returns the cell's outline vertices for polygon shapes, or nil.
@@ -100,7 +126,7 @@ type PageSuggester interface {
 
 // Item is a sticker's size and position request for ItemLayouts.
 type Item struct {
-	W, H   float64 // desired size in points
+	W, H   float64 // desired size in points (upright; a Rotated cell swaps them)
 	X, Y   float64 // requested position (free placement)
 	Page   int
 	Placed bool // X/Y/Page are set

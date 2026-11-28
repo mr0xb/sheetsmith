@@ -31,8 +31,12 @@ func init() {
 }
 
 func (packLayout) Info() Info {
-	return Info{ID: "pack", Name: "Auto-pack (mixed sizes)", Arrange: ArrangePack,
-		Params: itemSpecs("Stickers are packed to use as little paper as possible; extra pages are added as needed.")}
+	specs := itemSpecs("Stickers are packed to use as little paper as possible; extra pages are added as needed.")
+	specs = append(specs[:2:2], append([]params.Spec{
+		params.Toggle("rotate", "Allow rotation", false).WithGroup("Stickers").
+			WithHelp("Turns stickers a quarter turn when that fits more on a page and saves paper, or when a sticker only fits turned. The artwork turns with it; the Placement settings still apply to the sticker itself."),
+	}, specs[2:]...)...)
+	return Info{ID: "pack", Name: "Auto-pack (mixed sizes)", Arrange: ArrangePack, Params: specs}
 }
 
 func (freeLayout) Info() Info {
@@ -62,10 +66,16 @@ func printable(pw, ph float64, v params.Values) Rect {
 func (packLayout) ArrangeItems(pw, ph float64, v params.Values, items []Item) []Cell {
 	area := printable(pw, ph, v)
 	gap := v.Float("gap", 0)
-	pos := Pack(area, gap, items, nil)
+	var pos []Placement
+	if v.Bool("rotate", false) {
+		pos = PackRotating(area, gap, items)
+	} else {
+		pos = Pack(area, gap, items, nil)
+	}
 	cells := make([]Cell, len(items))
 	for i, p := range pos {
-		cells[i] = itemCell(Rect{p.X, p.Y, items[i].W, items[i].H}, p.Page, v)
+		cells[i] = itemCell(Rect{p.X, p.Y, p.W, p.H}, p.Page, v)
+		cells[i].Rotated = p.Rotated
 	}
 	return cells
 }
@@ -97,16 +107,24 @@ func (freeLayout) ArrangeItems(pw, ph float64, v params.Values, items []Item) []
 	return cells
 }
 
-// Placement is a packed rectangle.
+// Placement is a packed rectangle. W/H are its footprint on the page:
+// the item's size, swapped when Rotated.
 type Placement struct {
 	Page       int
 	X, Y, W, H float64
+	Rotated    bool // turned a quarter turn (PackRotating only)
 }
 
 // Pack places items (W/H) into `area` on as few pages as possible using
 // MaxRects (best short side fit), largest items first. Obstacles are areas
 // already taken. Results are returned in the items' original order.
 func Pack(area Rect, gap float64, items []Item, obstacles []Placement) []Placement {
+	return maxRects(area, gap, items, obstacles, turnNever)
+}
+
+// maxRects is Pack; turn says whether and when an item may be placed
+// turned a quarter turn instead (see PackRotating).
+func maxRects(area Rect, gap float64, items []Item, obstacles []Placement, turn turnMode) []Placement {
 	type page struct{ free []Rect }
 	var pagesFree []*page
 	newPage := func() *page {
@@ -140,18 +158,20 @@ func Pack(area Rect, gap float64, items []Item, obstacles []Placement) []Placeme
 	out := make([]Placement, len(items))
 	for _, i := range order {
 		w, h := items[i].W+gap, items[i].H+gap
+		canTurn := turn != turnNever && items[i].W != items[i].H
+		fitsPage := func(w, h float64) bool { return w <= area.W+gap && h <= area.H+gap }
 		placed := false
 		for pi := 0; !placed; pi++ {
 			if pi == len(pagesFree) {
 				p := newPage()
-				if w > area.W+gap || h > area.H+gap { // too big for any page: put it alone
-					out[i] = Placement{pi, area.X, area.Y, items[i].W, items[i].H}
+				if !fitsPage(w, h) && !(canTurn && fitsPage(h, w)) { // too big for any page: put it alone
+					out[i] = Placement{Page: pi, X: area.X, Y: area.Y, W: items[i].W, H: items[i].H}
 					occupy(p, Rect{area.X, area.Y, w, h})
 					break
 				}
 			}
 			p := pagesFree[pi]
-			best, bestScore := -1, math.Inf(1)
+			best, bestScore, bestTurned := -1, math.Inf(1), false
 			for fi, f := range p.free {
 				if w <= f.W+1e-6 && h <= f.H+1e-6 {
 					score := math.Min(f.W-w, f.H-h) + (f.Y+f.X*1e-3)*1e-3 // prefer top-left on ties
@@ -160,10 +180,25 @@ func Pack(area Rect, gap float64, items []Item, obstacles []Placement) []Placeme
 					}
 				}
 			}
+			if canTurn && (turn == turnBestFit || best < 0) {
+				for fi, f := range p.free {
+					if h <= f.W+1e-6 && w <= f.H+1e-6 {
+						// Turning must fit clearly better than staying upright.
+						score := math.Min(f.W-h, f.H-w) + (f.Y+f.X*1e-3)*1e-3 + turnPenalty
+						if score < bestScore {
+							best, bestScore, bestTurned = fi, score, true
+						}
+					}
+				}
+			}
 			if best >= 0 {
 				f := p.free[best]
-				out[i] = Placement{pi, f.X, f.Y, items[i].W, items[i].H}
-				occupy(p, Rect{f.X, f.Y, w, h})
+				pl := Placement{Page: pi, X: f.X, Y: f.Y, W: items[i].W, H: items[i].H}
+				if bestTurned {
+					pl.W, pl.H, pl.Rotated = pl.H, pl.W, true
+				}
+				out[i] = pl
+				occupy(p, Rect{f.X, f.Y, pl.W + gap, pl.H + gap})
 				placed = true
 			}
 		}

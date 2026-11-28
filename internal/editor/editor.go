@@ -163,6 +163,9 @@ func previewKey(s *document.Sticker, cell layout.Cell, status string) string {
 	_ = enc.Encode(cell.Shape)
 	_ = enc.Encode(cell.Radius)
 	_ = enc.Encode(cell.Bleed)
+	if cell.Rotated {
+		_ = enc.Encode("rotated")
+	}
 	_ = enc.Encode(status)
 	return fmt.Sprintf("%x", h.Sum64())
 }
@@ -768,7 +771,8 @@ func (e *Editor) Export(ctx context.Context, exporterID string, v params.Values,
 			}
 			img := src.proxy
 			if src.isProxy() {
-				cw, ch := cell.Rect.W*pxPerPt, cell.Rect.H*pxPerPt
+				up := cell.Upright().Rect // the sticker's own frame, not its footprint
+				cw, ch := up.W*pxPerPt, up.H*pxPerPt
 				if render.SourceScale(float64(img.Rect.Dx()), float64(img.Rect.Dy()), cw, ch, s.Transform) > 1.02 {
 					if full, err := fulls.get(ctx, s.Source); err == nil {
 						img = full
