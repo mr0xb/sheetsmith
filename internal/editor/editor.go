@@ -545,6 +545,7 @@ func (e *Editor) Duplicate(id string, fill bool) (View, error) {
 			c.Transform = s.Transform.Clone()
 			c.Adjustments = adjust.Clone(s.Adjustments, true)
 			c.Text = s.Text.Clone()
+			c.Merge, c.MergedFrom = nil, nil // a copy is neither a template nor a merged label
 			if s.Size != nil {
 				sz := *s.Size
 				c.Size = &sz

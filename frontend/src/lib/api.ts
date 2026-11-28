@@ -2,8 +2,8 @@
 // generates frontend/wailsjs/go/main/App.{js,d.ts}; calling through
 // window.go directly keeps the frontend buildable without that step.
 import type {
-  AboutInfo, AdjustmentInstance, Capabilities, ExportResult, ImportResult, LayoutConfig, Page, Preset, Printer, PrintResult, PrintSettings,
-  TextLayer, TextOptions, Values, View,
+  AboutInfo, AdjustmentInstance, Capabilities, ExportResult, ImportResult, LayoutConfig, MergePreview, MergeRequest, MergeResult, Page,
+  Preset, Printer, PrintResult, PrintSettings, TextLayer, TextOptions, Values, View,
 } from './types'
 import { debugLog } from './debuglog.svelte'
 
@@ -85,6 +85,9 @@ export const api = {
   textOptions: () => call<TextOptions>('TextOptions'),
   addText: (startCell: number) => call<ImportResult>('AddText', startCell),
   setText: (id: string, t: TextLayer, continuous: boolean) => call<View>('SetText', id, t, continuous),
+  previewMerge: (req: MergeRequest) => call<MergePreview>('PreviewMerge', req),
+  merge: (req: MergeRequest) => call<MergeResult>('Merge', req),
+  remerge: (id: string) => call<MergeResult>('Remerge', id),
 
   /** UI preferences from settings.json in the config directory; null before the first save. */
   loadSettings: () => call<Record<string, unknown> | null>('LoadSettings'),

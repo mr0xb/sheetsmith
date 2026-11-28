@@ -5,6 +5,7 @@
   import Field from '../../lib/controls/Field.svelte'
   import { app } from '../../lib/state.svelte'
   import { textUI } from '../../lib/text.svelte'
+  import { mergeUI, remerge, templateOf } from '../../lib/merge.svelte'
   import type { TextLayer, Values } from '../../lib/types'
   import Icon from '../Icon.svelte'
   import Panel from '../Panel.svelte'
@@ -42,12 +43,34 @@
   let system = $derived(fonts.filter((f) => !f.builtin))
   let missing = $derived(!!textUI.options && !fonts.some((f) => f.name.toLowerCase() === layer.font.toLowerCase()))
 
+  let tpl = $derived(templateOf(s))
+  let labelCount = $derived(tpl ? (app.view?.stickers.filter((x) => x.mergedFrom?.template === tpl!.id).length ?? 0) : 0)
+  const base = (p: string) => p.split(/[\\/]/).pop()
+
   function update(patch: Partial<TextLayer>, continuous: boolean) {
     app.setText(s.id, { ...$state.snapshot(layer), ...patch }, continuous)
   }
 </script>
 
 <Panel id="text" title="Text" icon="type">
+  {#if s.merge}
+    <div class="merge">
+      <div><b>Mail merge template</b> · {labelCount} label{labelCount === 1 ? '' : 's'} from {base(s.merge.path)}</div>
+      <div class="muted">Edit the text and style here, then update the labels.</div>
+      <div class="actions">
+        <button class="btn small" onclick={() => remerge(s.id)}><Icon name="refresh" size={13} />Update labels</button>
+        <button class="btn small ghost" onclick={() => (mergeUI.open = true)}>Merge options…</button>
+      </div>
+    </div>
+  {:else if s.mergedFrom && tpl}
+    <div class="merge">
+      <div>Mail merge label · row {s.mergedFrom.row + 1}</div>
+      <div class="muted">Edits here are replaced when the labels are updated from the template.</div>
+      <div class="actions">
+        <button class="btn small" onclick={() => app.select(tpl!.id)}>Edit template</button>
+      </div>
+    </div>
+  {/if}
   <textarea
     class="input text"
     rows="4"
@@ -109,6 +132,22 @@
   }
   select {
     width: 100%;
+  }
+  .merge {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 10px;
+    padding: 8px;
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    background: var(--accent-soft);
+    line-height: 1.4;
+  }
+  .merge .actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
   }
   .notice {
     display: flex;

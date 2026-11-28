@@ -11,6 +11,7 @@ import (
 
 	"sheetsmith/internal/adjust"
 	"sheetsmith/internal/layout"
+	"sheetsmith/internal/merge"
 	"sheetsmith/internal/params"
 	"sheetsmith/internal/render"
 )
@@ -57,6 +58,10 @@ type Sticker struct {
 	// Text is the sticker's text layer. Text stickers have Text and no
 	// Source; an image sticker with Text gets the text drawn over it.
 	Text *render.Text `json:"text,omitempty"`
+	// Mail merge: Merge is set on a template (its data file and options),
+	// MergedFrom on the stickers generated from it, one per data row.
+	Merge      *merge.Settings `json:"merge,omitempty"`
+	MergedFrom *merge.Origin   `json:"mergedFrom,omitempty"`
 }
 
 // Size is a sticker's own size in points.
@@ -132,6 +137,9 @@ func (d *Document) Normalize() {
 		if s.Text != nil {
 			s.Text.Normalize()
 		}
+		if s.Merge != nil {
+			s.Merge.Normalize()
+		}
 		if s.Size != nil && (s.Size.W <= 0 || s.Size.H <= 0) {
 			s.Size = nil
 		}
@@ -150,6 +158,14 @@ func (d *Document) Clone() *Document {
 		cs.Transform = s.Transform.Clone()
 		cs.Adjustments = adjust.Clone(s.Adjustments, false)
 		cs.Text = s.Text.Clone()
+		if s.Merge != nil {
+			m := *s.Merge
+			cs.Merge = &m
+		}
+		if s.MergedFrom != nil {
+			o := *s.MergedFrom
+			cs.MergedFrom = &o
+		}
 		if s.Size != nil {
 			sz := *s.Size
 			cs.Size = &sz

@@ -87,6 +87,7 @@
           <span class="sub">
             {#if !s.onSheet}Not on sheet{:else if (app.view?.pages ?? 1) > 1}Page {app.view!.cells[s.cell].page + 1} · #{s.cell + 1}{:else}#{s.cell + 1}{/if}
             {#if s.adjustments.length}· {s.adjustments.length} adj.{/if}
+            {#if s.merge}· mail merge template{/if}
             {#if s.status === 'error'}<span class="err">· {s.error}</span>{/if}
             {#if s.warning}<span class="warn" title={s.warning}>· partly imported</span>{/if}
           </span>

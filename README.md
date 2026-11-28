@@ -155,6 +155,21 @@ test against another server that serves the same JSON.
   outlines work as for images. A project that uses a font the computer
   doesn't have shows a warning and prints with Go instead; characters a
   font lacks come from fallback fonts.
+- **Mail merge** (File › Mail Merge from CSV…, Ctrl+Shift+M): one label per
+  row of a CSV/TSV file, e.g. addresses on Avery 5160, name badges or price
+  labels. Write the label text with `{{Column}}` placeholders (or select a
+  text sticker that has them; without one, a template with a line per column
+  is made). The dialog detects the delimiter and header row, previews the
+  first rows and labels, and warns about placeholders that match no column.
+  *Start at label N* continues a partly used sheet, *copies per row* repeats
+  each label, an optional *image column* gives each label its own picture
+  (paths relative to the data file), and lines left empty (a blank
+  "Address 2") are removed. Pages are added as needed. UTF-8 (with or
+  without BOM), UTF-16 and Windows-1252 files, quoted fields with commas
+  and line breaks, and Excel's `sep=` line are understood.
+  The labels are ordinary stickers you can still edit. The template moves off
+  the sheet and remembers the data file, so after changing the template or
+  the data, *Update labels* in its Text panel regenerates them.
 - **Per-sticker editing**: placement (fit, zoom, pan, rotation, flip, background,
   border on/off with color and width, following the cell shape)
 - **Die-cut outlines**: a backing in any color that follows the artwork's shape
@@ -239,6 +254,7 @@ internal/
   render/                sticker -> cell pixels (transform, adjustments, shape mask),
                          die-cut outlines (diecut.go), contour tracing (contour.go)
                          and text layers drawn from font outlines (text.go)
+  merge/                 mail merge: CSV/TSV reading, {{placeholder}} filling
   fonts/                 font discovery: bundled Go fonts + system font folders,
                          family/style lookup with fallbacks
   export/                exporters (pdf, raster, svg, dxf), cut geometry (geom.go),
