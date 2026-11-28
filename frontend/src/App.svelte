@@ -9,6 +9,8 @@
   import Toolbar from './components/Toolbar.svelte'
   import UrlDialog from './components/UrlDialog.svelte'
   import AboutDialog from './components/AboutDialog.svelte'
+  import PrintDialog from './components/PrintDialog.svelte'
+  import SettingsDialog from './components/SettingsDialog.svelte'
   import { handleKeydown } from './lib/commands'
   import { app } from './lib/state.svelte'
 
@@ -38,6 +40,8 @@
 </div>
 
 {#if app.exportOpen}<ExportDialog />{/if}
+{#if app.printOpen}<PrintDialog />{/if}
+{#if app.settingsOpen}<SettingsDialog />{/if}
 {#if app.urlOpen}<UrlDialog />{/if}
 {#if app.aboutOpen}<AboutDialog />{/if}
 {#if app.busy}

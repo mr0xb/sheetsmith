@@ -36,6 +36,7 @@
   import RotateCw from '@lucide/svelte/icons/rotate-cw'
   import Save from '@lucide/svelte/icons/save'
   import Scan from '@lucide/svelte/icons/scan'
+  import Settings from '@lucide/svelte/icons/settings'
   import Sliders from '@lucide/svelte/icons/sliders-horizontal'
   import Square from '@lucide/svelte/icons/square'
   import Sticker from '@lucide/svelte/icons/sticker'
@@ -52,7 +53,7 @@
     download: Download, external: ExternalLink, eye: Eye, 'eye-off': EyeOff, 'flip-h': FlipH, 'flip-v': FlipV, open: FolderOpen,
     hand: Hand, import: ImagePlus, info: Info, layers: Layers, grid: LayoutGrid, loader: Loader, minus: Minus,
     monitor: Monitor, moon: Moon, pointer: Pointer, plus: Plus, printer: Printer, portrait: Portrait,
-    landscape: Landscape, redo: Redo, 'rotate-ccw': RotateCcw, 'rotate-cw': RotateCw, save: Save, fit: Scan,
+    landscape: Landscape, redo: Redo, 'rotate-ccw': RotateCcw, 'rotate-cw': RotateCw, save: Save, fit: Scan, settings: Settings,
     sliders: Sliders, square: Square, sticker: Sticker, sun: Sun, trash: Trash, undo: Undo, x: X,
     'zoom-in': ZoomIn, 'zoom-out': ZoomOut,
   }

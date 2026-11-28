@@ -1,16 +1,13 @@
 <script lang="ts">
-  import { app, type Theme } from '../lib/state.svelte'
+  import { formatShortcut, getCommand, runCommand } from '../lib/commands'
+  import { app } from '../lib/state.svelte'
   import { UNITS, formatLength } from '../lib/units'
-  import Icon, { type IconName } from './Icon.svelte'
+  import Icon from './Icon.svelte'
 
   let pct = $derived(Math.round(((app.zoom * 72) / 96) * 100))
   let placed = $derived(app.view?.stickers.filter((s) => s.onSheet).length ?? 0)
   let loading = $derived(app.view?.stickers.filter((s) => s.status === 'loading').length ?? 0)
-  const themes: { id: Theme; icon: IconName; label: string }[] = [
-    { id: 'dark', icon: 'moon', label: 'Dark' },
-    { id: 'light', icon: 'sun', label: 'Light' },
-    { id: 'system', icon: 'monitor', label: 'System' },
-  ]
+  const settingsTitle = `Settings (${formatShortcut(getCommand('app.settings')?.shortcut)})`
 
   function setZoomPct(v: string) {
     const n = parseFloat(v)
@@ -32,13 +29,9 @@
   <select class="input unit" bind:value={app.prefs.unit} title="Measurement units">
     {#each UNITS as u (u.id)}<option value={u.id}>{u.label}</option>{/each}
   </select>
-  <div class="themes">
-    {#each themes as t (t.id)}
-      <button class:active={app.prefs.theme === t.id} title="{t.label} theme" onclick={() => (app.prefs.theme = t.id)}>
-        <Icon name={t.icon} size={13} />
-      </button>
-    {/each}
-  </div>
+  <button class="settings" title={settingsTitle} aria-label="Settings" onclick={() => runCommand('app.settings')}>
+    <Icon name="settings" size={13} />
+  </button>
 </footer>
 
 <style>
@@ -79,25 +72,20 @@
     background-position: right 7px center;
     font-size: 11px;
   }
-  .themes {
-    display: flex;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    overflow: hidden;
-  }
-  .themes button {
-    width: 26px;
+  .settings {
+    width: 24px;
     height: 20px;
     display: flex;
     align-items: center;
     justify-content: center;
     border: none;
+    border-radius: 4px;
     background: transparent;
     color: var(--text-dim);
     cursor: pointer;
   }
-  .themes button.active {
-    background: var(--bg-active);
+  .settings:hover {
+    background: var(--bg-hover);
     color: var(--text);
   }
 </style>

@@ -12,7 +12,7 @@ import (
 	goruntime "runtime"
 	"strconv"
 	"strings"
-	"time"
+	"sync"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
@@ -25,6 +25,7 @@ import (
 	"sheetsmith/internal/layout"
 	"sheetsmith/internal/params"
 	"sheetsmith/internal/presets"
+	"sheetsmith/internal/printing"
 	"sheetsmith/internal/render"
 	"sheetsmith/internal/userdata"
 )
@@ -39,6 +40,8 @@ type App struct {
 	// emit sends an event to the frontend. Swappable so the app can run
 	// outside Wails (see browserdev.go).
 	emit func(name string, data ...any)
+	// settingsMu serializes settings.json writes (each call runs on its own goroutine).
+	settingsMu sync.Mutex
 }
 
 // NewApp creates the application.
@@ -55,6 +58,15 @@ func NewApp() *App {
 }
 
 func (a *App) startup(ctx context.Context) { a.ctx = ctx }
+
+// runCtx is the context for long-running work. It falls back to
+// context.Background() in browser dev mode, where Wails never sets a.ctx.
+func (a *App) runCtx() context.Context {
+	if a.ctx == nil {
+		return context.Background()
+	}
+	return a.ctx
+}
 
 // beforeClose asks before discarding unsaved work.
 func (a *App) beforeClose(ctx context.Context) bool {
@@ -178,11 +190,7 @@ func (a *App) ImportData(name, dataBase64 string, startCell int) (editor.ImportR
 
 // ImportURL downloads an image from the web and imports it.
 func (a *App) ImportURL(url string, startCell int) (editor.ImportResult, error) {
-	ctx := a.ctx
-	if ctx == nil {
-		ctx = context.Background()
-	}
-	p, err := importer.Download(ctx, url)
+	p, err := importer.Download(a.runCtx(), url)
 	if err != nil {
 		return editor.ImportResult{View: a.ed.State()}, err
 	}
@@ -256,17 +264,92 @@ func (a *App) Export(exporterID string, v params.Values) (editor.ExportResult, e
 // Print exports a PDF to a temporary file and opens it in the system viewer,
 // whose print dialog handles printer selection, paper and scaling.
 // Make sure "Actual size" / 100% scale is chosen when printing.
+// This is the fallback where direct printing (PrintTo) isn't available.
 func (a *App) Print(v params.Values) (editor.ExportResult, error) {
-	dir := filepath.Join(os.TempDir(), "sheetsmith")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	path, err := printTempPath()
+	if err != nil {
 		return editor.ExportResult{}, err
 	}
-	path := filepath.Join(dir, "print-"+strconv.FormatInt(time.Now().Unix(), 10)+".pdf")
 	res, err := a.exportTo(path, "pdf", v)
 	if err != nil {
+		os.Remove(path)
 		return res, err
 	}
-	return res, openWithSystem(path)
+	return res, openWithSystem(path) // the viewer needs the file, so it stays in the temp dir
+}
+
+// Printers lists the printers available for direct printing. The list is
+// empty where CUPS isn't installed (Windows); the UI then offers only
+// opening the PDF in the system viewer.
+func (a *App) Printers() ([]printing.Printer, error) {
+	if !printing.Available() {
+		return []printing.Printer{}, nil
+	}
+	return printing.List(a.runCtx())
+}
+
+// PrintResult reports a job sent with PrintTo.
+type PrintResult struct {
+	Job      string   `json:"job"` // CUPS job ID, e.g. "Office-42"
+	Warnings []string `json:"warnings"`
+}
+
+// PrintTo renders the sheet as a PDF and sends it straight to a printer at
+// 100% scale, on paper matching the document's page size.
+func (a *App) PrintTo(printer string, copies int, v params.Values) (PrintResult, error) {
+	path, err := printTempPath()
+	if err != nil {
+		return PrintResult{}, err
+	}
+	defer os.Remove(path) // by then lp has copied it into the print spool
+	res, err := a.exportTo(path, "pdf", v)
+	if err != nil {
+		return PrintResult{Warnings: res.Warnings}, err
+	}
+	st := a.ed.State()
+	job, err := printing.Print(a.runCtx(), path, printing.Options{
+		Printer: printer,
+		Copies:  copies,
+		Title:   "Sheetsmith - " + nameOr(st.FilePath, "Untitled"),
+		Media:   printing.MediaFor(st.Page.SizeID),
+	})
+	return PrintResult{Job: job, Warnings: res.Warnings}, err
+}
+
+// printTempPath reserves a unique PDF path in the temp directory.
+func printTempPath() (string, error) {
+	dir := filepath.Join(os.TempDir(), "sheetsmith")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	f, err := os.CreateTemp(dir, "print-*.pdf")
+	if err != nil {
+		return "", err
+	}
+	f.Close()
+	return f.Name(), nil
+}
+
+// ---- Settings ----
+
+// LoadSettings returns the UI preferences from settings.json in the config
+// directory (~/.config/sheetsmith on Linux), or nil before the first save.
+// The frontend owns their shape (see Prefs in frontend/src/lib/state.svelte.ts).
+func (a *App) LoadSettings() (map[string]any, error) {
+	a.settingsMu.Lock()
+	defer a.settingsMu.Unlock()
+	var s map[string]any
+	if err := userdata.LoadOrSetAside("settings", &s); err != nil {
+		return nil, err
+	}
+	return s, nil
+}
+
+// SaveSettings writes the UI preferences to settings.json.
+func (a *App) SaveSettings(s map[string]any) error {
+	a.settingsMu.Lock()
+	defer a.settingsMu.Unlock()
+	return userdata.Save("settings", s)
 }
 
 // ShowInFolder opens the folder containing a file.
@@ -290,7 +373,7 @@ func (a *App) exportTo(path, exporterID string, v params.Values) (editor.ExportR
 	progress := func(done, total int) {
 		a.emit("export-progress", map[string]int{"done": done, "total": total})
 	}
-	warnings, err := a.ed.Export(a.ctx, exporterID, v, open, progress)
+	warnings, err := a.ed.Export(a.runCtx(), exporterID, v, open, progress)
 	res.Warnings = warnings
 	if err != nil {
 		for _, p := range res.Paths {
