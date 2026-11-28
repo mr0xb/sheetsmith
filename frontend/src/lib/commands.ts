@@ -5,6 +5,7 @@
 import { BrowserOpenURL, Quit } from '../../wailsjs/runtime/runtime'
 import { api } from './api'
 import { app } from './state.svelte'
+import { updates } from './updates.svelte'
 
 export interface Command {
   id: string
@@ -176,6 +177,7 @@ registerCommands(
   },
   { id: 'help.github', label: 'Sheetsmith on GitHub', run: () => BrowserOpenURL(REPO_URL) },
   { id: 'help.issue', label: 'Report a Problem…', run: () => BrowserOpenURL(REPO_URL + '/issues/new') },
+  { id: 'help.update', label: 'Check for Updates…', run: () => updates.show() },
   { id: 'help.about', label: 'About Sheetsmith', run: () => (app.aboutOpen = true) },
 )
 
@@ -191,7 +193,7 @@ export const menus: { label: string; items: string[] }[] = [
     ],
   },
   { label: 'View', items: ['view.zoomIn', 'view.zoomOut', 'view.fit', 'view.actual', '-', 'view.debugConsole'] },
-  { label: 'Help', items: ['help.formats', '-', 'help.github', 'help.issue', '-', 'help.about'] },
+  { label: 'Help', items: ['help.formats', '-', 'help.github', 'help.issue', '-', 'help.update', 'help.about'] },
 ]
 
 /** Right-click menu for a sticker. */
