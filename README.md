@@ -22,7 +22,8 @@ on Windows (`SHEETSMITH_CONFIG_DIR` overrides it):
 | `imports/` | Images pasted or downloaded into a sheet. |
 
 Older versions kept settings in the webview's own storage; they are moved into
-`settings.json` on first launch.
+`settings.json` on first launch. The Flatpak keeps its own copy in
+`~/.var/app/io.github.mr0xb.Sheetsmith/config/sheetsmith`.
 
 ## Quick start (Fedora)
 
@@ -37,6 +38,51 @@ browser at http://127.0.0.1:34115 (native dialogs are unavailable there;
 drag files in once in the desktop app).
 
 `make test` runs the Go tests; `make check` adds vet and the Svelte type check.
+`make packages` builds the `.rpm` and `.deb` into `build/bin/` (with
+[nfpm](https://nfpm.goreleaser.com) via `go run`), and `make flatpak` builds
+`build/bin/sheetsmith.flatpak` (needs `flatpak-builder`).
+
+### Installing on Linux
+
+Each release has a `.rpm`, a `.deb` and a Flatpak bundle for x86-64, plus
+the bare `sheetsmith-linux-amd64` binary. The packages add Sheetsmith to
+the app menu with its icon, and open `.sheetsmith` projects from the file
+manager.
+
+| Package | Install |
+| --- | --- |
+| `sheetsmith-<version>-1.x86_64.rpm` (Fedora 40+, RHEL-likes, openSUSE) | `sudo dnf install ./sheetsmith-*.x86_64.rpm` |
+| `sheetsmith_<version>-1_amd64.deb` (Ubuntu 24.04+, Debian 12+) | `sudo apt install ./sheetsmith_*_amd64.deb` |
+| `sheetsmith-linux-x86_64.flatpak` (any distribution) | `flatpak install --user ./sheetsmith-linux-x86_64.flatpak`, then `flatpak run io.github.mr0xb.Sheetsmith` |
+
+The `.rpm` and `.deb` pull in WebKitGTK 4.1 and GTK 3. They aren't signed:
+`dnf` installs them with a "skipped OpenPGP checks" warning, but plain
+`rpm -i` on rpm 6 (Fedora 45) refuses unsigned packages unless given
+`--nosignature`, and zypper needs `--allow-unsigned-rpm`. To update,
+install the next release's package the same way. The bare binary needs
+`webkit2gtk4.1` (Fedora) or `libwebkit2gtk-4.1-0` (Debian/Ubuntu)
+installed.
+
+The Flatpak downloads the GNOME 51 runtime from Flathub on first install.
+It isn't on Flathub itself (its build downloads Go and npm packages, which
+Flathub doesn't allow), and it has some limits:
+
+- **Runtime.** Wails v2 needs WebKitGTK 4.1, which the GNOME runtime
+  drops after GNOME 51 (supported until September 2027). Later bundles
+  will need a bundled WebKitGTK or a port to WebKitGTK 6.0.
+- **Printing.** Direct printing uses `lp`/`lpstat` built into the bundle,
+  talking to your system's CUPS through the CUPS socket. Only printers that
+  are set up as CUPS queues are listed: a network printer your desktop
+  merely discovers (driverless/IPP Everywhere) has to be added in your
+  printer settings first. *Open in PDF Viewer* goes through the desktop's
+  open-file portal.
+- **Files.** The app can read and write your home directory
+  (`--filesystem=home`): projects refer to their images by path, exports
+  write one file per page, and the Open/Save dialogs run inside the
+  sandbox (Wails uses GTK's own file chooser, not the file chooser portal).
+  Files elsewhere, such as `/media` or `/mnt`, can be dragged in, or opened
+  after `flatpak override --user --filesystem=/media io.github.mr0xb.Sheetsmith`.
+- **Network** is allowed, for *File › Import from Web Address* and pasted image links.
 
 ### Versioning
 
@@ -48,7 +94,8 @@ outside a git checkout), the commit and the build date. All of it appears in
 icon is `build/appicon.png`, rendered from `build/logo.svg`.
 
 Releases are automatic. Every push to `main` that passes the tests publishes
-a GitHub release tagged `v<VERSION>` with Linux, Windows and macOS builds. If
+a GitHub release tagged `v<VERSION>` with Linux (binary, `.rpm`, `.deb`,
+Flatpak), Windows and macOS builds. If
 that tag already exists, CI first bumps `VERSION` (and `productVersion` in
 `wails.json`, used for the Windows/macOS bundles) and commits the bump to
 `main`. The patch number goes up by default. Put `#minor` or `#major` in the
