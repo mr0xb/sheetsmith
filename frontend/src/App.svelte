@@ -20,6 +20,10 @@
   import { app } from './lib/state.svelte'
   import UpdateDialog from './components/UpdateDialog.svelte'
   import { updates } from './lib/updates.svelte'
+  import ConfirmDialog from './components/ConfirmDialog.svelte'
+  import RecoveryDialog from './components/RecoveryDialog.svelte'
+  import { question } from './lib/confirm.svelte'
+  import { recovery } from './lib/recovery.svelte'
 
   onMount(() => {
     app.init()
@@ -46,6 +50,9 @@
   {#if app.prefs.debugOpen}<DebugConsole />{/if}
   <StatusBar />
 </div>
+
+{#if recovery.items.length}<RecoveryDialog />{/if}
+{#if question.open}<ConfirmDialog />{/if}
 
 {#if app.exportOpen}<ExportDialog />{/if}
 {#if app.printOpen}<PrintDialog />{/if}

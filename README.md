@@ -21,6 +21,7 @@ on Windows (`SHEETSMITH_CONFIG_DIR` overrides it):
 | `printers.json` | Print options for each printer, including its alignment offsets. Before it exists, the print options in `settings.json` (`printValues`) are the starting point for every printer. |
 | `recent.json` | File › Open Recent: the last 10 projects opened or saved. |
 | `presets.json`, `templates.json` | Saved adjustment presets and label templates. |
+| `autosave/` | A copy of the open sheet while it has unsaved changes (see Autosave below). Removed when you save, discard the changes or quit normally. |
 | `imports/` | Images pasted or downloaded into a sheet. |
 | `bundles/` | Images unpacked from opened bundles, named by content so each is unpacked once. Safe to delete while the app is closed; bundles unpack again when opened. |
 
@@ -239,6 +240,14 @@ test against another server that serves the same JSON.
     offsets, so printing it again checks the correction (the creases should
     land on 0). Calibrate in the orientation you print in: offsets apply in
     page coordinates.
+- **Autosave**: 30 seconds after your last change (at most 2 minutes while
+  you keep editing), a sheet with unsaved changes, including one never saved,
+  is copied to `autosave/` in the config folder. If Sheetsmith crashes or is
+  killed, the next start offers to *Restore* it (as an unsaved sheet with its
+  original file name) or *Discard* it. New and Open ask whether to save
+  unsaved changes first. Project saves are atomic: the file is written in
+  full to a temporary file and then swapped in, so a crash mid-save never
+  leaves a half-written project.
 - **Projects** save as `.sheetsmith` JSON files that reference the original images.
   Each image's path is also stored relative to the project, so a folder holding
   the project and its images can be moved or renamed as a whole.

@@ -106,6 +106,11 @@ export const api = {
   saveSettings: (s: object) => call<void>('SaveSettings', s),
   /** Recent backend log entries (the Debug Console's backlog). */
   logs: () => call<any[]>('Logs'),
+
+  /** Unsaved work left by a session that didn't quit normally (app_autosave.go). */
+  recoverableAutosaves: () => call<import('./recovery.svelte').Recoverable[]>('RecoverableAutosaves'),
+  restoreAutosave: (id: string) => call<View>('RestoreAutosave', id),
+  discardAutosave: (id: string) => call<void>('DiscardAutosave', id),
 }
 
 /** URL of a sticker preview rendered by Go at `scale` pixels per point. */
