@@ -2,6 +2,7 @@
      can be swapped in one place. -->
 <script lang="ts" module>
   import AlertTriangle from '@lucide/svelte/icons/triangle-exclamation-point'
+  import Bug from '@lucide/svelte/icons/bug'
   import Check from '@lucide/svelte/icons/check'
   import ChevronDown from '@lucide/svelte/icons/chevron-down'
   import ChevronRight from '@lucide/svelte/icons/chevron-right'
@@ -11,6 +12,7 @@
   import Copy from '@lucide/svelte/icons/copy'
   import CopyPlus from '@lucide/svelte/icons/copy-plus'
   import Download from '@lucide/svelte/icons/download'
+  import Eraser from '@lucide/svelte/icons/eraser'
   import ExternalLink from '@lucide/svelte/icons/external-link'
   import Eye from '@lucide/svelte/icons/eye'
   import EyeOff from '@lucide/svelte/icons/eye-off'
@@ -36,6 +38,8 @@
   import RotateCw from '@lucide/svelte/icons/rotate-cw'
   import Save from '@lucide/svelte/icons/save'
   import Scan from '@lucide/svelte/icons/scan'
+  import Search from '@lucide/svelte/icons/search'
+  import Settings from '@lucide/svelte/icons/settings'
   import Sliders from '@lucide/svelte/icons/sliders-horizontal'
   import Square from '@lucide/svelte/icons/square'
   import Sticker from '@lucide/svelte/icons/sticker'
@@ -47,12 +51,12 @@
   import ZoomOut from '@lucide/svelte/icons/zoom-out'
 
   const icons = {
-    alert: AlertTriangle, check: Check, 'chevron-down': ChevronDown, 'chevron-right': ChevronRight,
+    alert: AlertTriangle, bug: Bug, check: Check, eraser: Eraser, search: Search, 'chevron-down': ChevronDown, 'chevron-right': ChevronRight,
     'chevron-up': ChevronUp, 'circle-check': CircleCheck, 'circle-x': CircleX, copy: Copy, 'copy-plus': CopyPlus,
     download: Download, external: ExternalLink, eye: Eye, 'eye-off': EyeOff, 'flip-h': FlipH, 'flip-v': FlipV, open: FolderOpen,
     hand: Hand, import: ImagePlus, info: Info, layers: Layers, grid: LayoutGrid, loader: Loader, minus: Minus,
     monitor: Monitor, moon: Moon, pointer: Pointer, plus: Plus, printer: Printer, portrait: Portrait,
-    landscape: Landscape, redo: Redo, 'rotate-ccw': RotateCcw, 'rotate-cw': RotateCw, save: Save, fit: Scan,
+    landscape: Landscape, redo: Redo, 'rotate-ccw': RotateCcw, 'rotate-cw': RotateCw, save: Save, fit: Scan, settings: Settings,
     sliders: Sliders, square: Square, sticker: Sticker, sun: Sun, trash: Trash, undo: Undo, x: X,
     'zoom-in': ZoomIn, 'zoom-out': ZoomOut,
   }

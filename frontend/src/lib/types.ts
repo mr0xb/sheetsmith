@@ -115,3 +115,5 @@ export interface AboutInfo {
 export interface Preset { name: string; builtin?: boolean; adjustments: AdjustmentInstance[] }
 
 export interface ExportResult { paths: string[] | null; warnings: string[] | null }
+export interface Printer { name: string; default: boolean }
+export interface PrintResult { job: string; warnings: string[] | null }

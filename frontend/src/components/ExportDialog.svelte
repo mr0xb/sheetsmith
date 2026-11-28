@@ -1,4 +1,4 @@
-<!-- Export / print dialog. Exporters and their options come from Go. -->
+<!-- Export dialog. Exporters and their options come from Go. Printing has its own dialog (PrintDialog). -->
 <script lang="ts">
   import { api } from '../lib/api'
   import ParamForm from '../lib/controls/ParamForm.svelte'
@@ -13,7 +13,7 @@
     ...Object.fromEntries((ex?.params ?? []).map((p) => [p.key, p.default])),
     ...(app.prefs.exportValues[ex?.id ?? ''] ?? {}),
   })
-  let working = $state<'export' | 'print' | null>(null)
+  let working = $state(false)
   let placed = $derived(app.view?.stickers.filter((s) => s.onSheet).length ?? 0)
 
   function set(v: Values) {
@@ -25,19 +25,15 @@
     app.prefs.lastExporter = newId
   }
 
-  async function run(kind: 'export' | 'print') {
+  async function run() {
     if (!ex) return
-    working = kind
+    working = true
     app.progress = null
     try {
-      const v = $state.snapshot(values)
-      const res = kind === 'print' ? await api.print(v) : await api.export(ex.id, v)
+      const res = await api.export(ex.id, $state.snapshot(values))
       for (const w of res.warnings ?? []) app.toast(w, 'error')
       const paths = res.paths ?? []
-      if (kind === 'print') {
-        app.toast('Opened the print PDF. In the print dialog choose "Actual size" / 100% scale.', 'success')
-        close()
-      } else if (paths.length) {
+      if (paths.length) {
         const name = paths[0].split(/[\\/]/).pop()
         const msg = paths.length > 1 ? `Exported ${paths.length} files (${name}, …)` : `Exported ${name}`
         app.toast(msg, 'success', { label: 'Show', run: () => api.showInFolder(paths[0]) })
@@ -46,7 +42,7 @@
     } catch (e) {
       app.error(e)
     } finally {
-      working = null
+      working = false
       app.progress = null
     }
   }
@@ -62,7 +58,7 @@
 <div class="backdrop" onclick={(e) => e.target === e.currentTarget && close()}>
   <div class="dialog" role="dialog" aria-modal="true" aria-label="Export">
     <header>
-      <span>Export / Print</span>
+      <span>Export</span>
       <button class="btn ghost icon" onclick={close} aria-label="Close"><Icon name="x" size={15} /></button>
     </header>
     <div class="content">
@@ -86,15 +82,10 @@
       <div class="progress"><div style="width:{(app.progress.done / app.progress.total) * 100}%"></div></div>
     {/if}
     <footer>
-      <button class="btn" onclick={close} disabled={!!working}>Cancel</button>
+      <button class="btn" onclick={close} disabled={working}>Cancel</button>
       <span class="spacer"></span>
-      {#if ex?.id === 'pdf'}
-        <button class="btn" onclick={() => run('print')} disabled={!!working || !placed}>
-          {#if working === 'print'}<Icon name="loader" size={14} class="spin" />{:else}<Icon name="printer" size={14} />{/if}Print…
-        </button>
-      {/if}
-      <button class="btn primary" onclick={() => run('export')} disabled={!!working || !placed}>
-        {#if working === 'export'}<Icon name="loader" size={14} class="spin" />{:else}<Icon name="download" size={14} />{/if}Export…
+      <button class="btn primary" onclick={run} disabled={working || !placed}>
+        {#if working}<Icon name="loader" size={14} class="spin" />{:else}<Icon name="download" size={14} />{/if}Export…
       </button>
     </footer>
   </div>

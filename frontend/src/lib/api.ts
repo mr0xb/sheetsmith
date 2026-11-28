@@ -2,8 +2,9 @@
 // generates frontend/wailsjs/go/main/App.{js,d.ts}; calling through
 // window.go directly keeps the frontend buildable without that step.
 import type {
-  AboutInfo, AdjustmentInstance, Capabilities, ExportResult, ImportResult, LayoutConfig, Page, Preset, Values, View,
+  AboutInfo, AdjustmentInstance, Capabilities, ExportResult, ImportResult, LayoutConfig, Page, Preset, Printer, PrintResult, Values, View,
 } from './types'
+import { debugLog } from './debuglog.svelte'
 
 type Fn = (...args: any[]) => Promise<any>
 
@@ -12,7 +13,7 @@ function call<T>(method: string, ...args: unknown[]): Promise<T> {
   if (!app?.[method]) {
     return Promise.reject(new Error(`Backend method ${method} is unavailable (run with "wails dev")`))
   }
-  return app[method](...args)
+  return debugLog.traceCall(method, args, () => app[method](...args))
 }
 
 export const api = {
@@ -47,7 +48,10 @@ export const api = {
     call<View>('CopySettings', from, to, transform, adjustments),
 
   export: (exporterId: string, v: Values) => call<ExportResult>('Export', exporterId, v),
+  /** Opens the sheet as a PDF in the system viewer (fallback print path). */
   print: (v: Values) => call<ExportResult>('Print', v),
+  printers: () => call<Printer[]>('Printers'),
+  printTo: (printer: string, copies: number, v: Values) => call<PrintResult>('PrintTo', printer, copies, v),
 
   addPage: () => call<View>('AddPage'),
   removePage: (page: number) => call<View>('RemovePage', page),
@@ -66,6 +70,12 @@ export const api = {
   deleteTemplate: (id: string) => call<Capabilities>('DeleteTemplate', id),
   pickFile: (title: string, exts: string[]) => call<string>('PickFile', title, exts),
   showInFolder: (path: string) => call<void>('ShowInFolder', path),
+
+  /** UI preferences from settings.json in the config directory; null before the first save. */
+  loadSettings: () => call<Record<string, unknown> | null>('LoadSettings'),
+  saveSettings: (s: object) => call<void>('SaveSettings', s),
+  /** Recent backend log entries (the Debug Console's backlog). */
+  logs: () => call<any[]>('Logs'),
 }
 
 /** URL of a sticker preview rendered by Go at `scale` pixels per point. */

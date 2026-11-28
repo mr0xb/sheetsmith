@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import Canvas from './components/Canvas.svelte'
   import Dock from './components/Dock.svelte'
+  import DebugConsole from './components/DebugConsole.svelte'
   import ExportDialog from './components/ExportDialog.svelte'
   import StatusBar from './components/StatusBar.svelte'
   import TitleBar from './components/TitleBar.svelte'
@@ -9,6 +10,8 @@
   import Toolbar from './components/Toolbar.svelte'
   import UrlDialog from './components/UrlDialog.svelte'
   import AboutDialog from './components/AboutDialog.svelte'
+  import PrintDialog from './components/PrintDialog.svelte'
+  import SettingsDialog from './components/SettingsDialog.svelte'
   import { handleKeydown } from './lib/commands'
   import { app } from './lib/state.svelte'
 
@@ -34,10 +37,13 @@
     <Canvas />
     {#if app.view}<Dock />{/if}
   </div>
+  {#if app.prefs.debugOpen}<DebugConsole />{/if}
   <StatusBar />
 </div>
 
 {#if app.exportOpen}<ExportDialog />{/if}
+{#if app.printOpen}<PrintDialog />{/if}
+{#if app.settingsOpen}<SettingsDialog />{/if}
 {#if app.urlOpen}<UrlDialog />{/if}
 {#if app.aboutOpen}<AboutDialog />{/if}
 {#if app.busy}

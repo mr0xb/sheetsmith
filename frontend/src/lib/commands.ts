@@ -64,7 +64,7 @@ export function handleKeydown(e: KeyboardEvent) {
     if (!c.shortcut || !matches(e, c.shortcut)) continue
     // While typing, let the field handle its own keys (undo, delete...),
     // except for document-level shortcuts like save/export.
-    if (typing && !/^Mod\+(Shift\+)?[SOEPNI]$/.test(c.shortcut)) return
+    if (typing && !/^Mod\+(Shift\+)?[SOEPNIJ]$/.test(c.shortcut)) return
     e.preventDefault()
     runCommand(c.id)
     return
@@ -100,9 +100,10 @@ registerCommands(
   { id: 'file.saveAs', label: 'Save As…', shortcut: 'Mod+Shift+S', run: () => app.act(api.saveProjectAs), enabled: hasDoc },
   { id: 'file.import', label: 'Import Images…', shortcut: 'Mod+I', run: () => app.importFiles(-1) },
   { id: 'file.importURL', label: 'Import from Web Address…', shortcut: 'Mod+Shift+I', run: () => (app.urlOpen = true) },
-  { id: 'file.export', label: 'Export / Print…', shortcut: 'Mod+E', run: () => (app.exportOpen = true), enabled: hasStickers },
-  { id: 'file.print', label: 'Print…', shortcut: 'Mod+P', run: () => (app.exportOpen = true), enabled: hasStickers },
-  { id: 'app.quit', label: 'Quit', shortcut: 'Mod+Q', run: () => Quit() },
+  { id: 'file.export', label: 'Export…', shortcut: 'Mod+E', run: () => (app.exportOpen = true), enabled: hasStickers },
+  { id: 'file.print', label: 'Print…', shortcut: 'Mod+P', run: () => (app.printOpen = true), enabled: hasStickers },
+  { id: 'app.settings', label: 'Settings…', shortcut: 'Mod+,', run: () => (app.settingsOpen = true) },
+  { id: 'app.quit', label: 'Quit', shortcut: 'Mod+Q', run: () => void app.flushPrefs().finally(Quit) },
 
   // Edit
   { id: 'edit.undo', label: 'Undo', shortcut: 'Mod+Z', run: () => app.act(api.undo), enabled: () => !!app.view?.canUndo },
@@ -161,9 +162,10 @@ registerCommands(
   { id: 'view.zoomOut', label: 'Zoom Out', shortcut: 'Mod+-', run: () => app.setZoom(app.zoom / 1.25) },
   { id: 'view.fit', label: 'Fit Page in Window', shortcut: 'Mod+0', run: () => app.fitRequest++ },
   { id: 'view.actual', label: 'Actual Size (100%)', shortcut: 'Mod+1', run: () => app.setZoom(96 / 72) },
-  { id: 'view.themeDark', label: 'Dark Theme', run: () => (app.prefs.theme = 'dark'), checked: () => app.prefs.theme === 'dark' },
-  { id: 'view.themeLight', label: 'Light Theme', run: () => (app.prefs.theme = 'light'), checked: () => app.prefs.theme === 'light' },
-  { id: 'view.themeSystem', label: 'Match System Theme', run: () => (app.prefs.theme = 'system'), checked: () => app.prefs.theme === 'system' },
+  {
+    id: 'view.debugConsole', label: 'Debug Console', shortcut: 'Mod+J',
+    run: () => (app.prefs.debugOpen = !app.prefs.debugOpen), checked: () => app.prefs.debugOpen,
+  },
   { id: 'tool.select', label: 'Select Tool', shortcut: 'V', run: () => (app.tool = 'select'), checked: () => app.tool === 'select' },
   { id: 'tool.hand', label: 'Hand Tool', shortcut: 'H', run: () => (app.tool = 'hand'), checked: () => app.tool === 'hand' },
 
@@ -179,8 +181,8 @@ registerCommands(
 
 /** Menu bar definition: command IDs, '-' for separators. */
 export const menus: { label: string; items: string[] }[] = [
-  { label: 'File', items: ['file.new', 'file.open', '-', 'file.save', 'file.saveAs', '-', 'file.import', 'file.importURL', '-', 'file.export', '-', 'app.quit'] },
-  { label: 'Edit', items: ['edit.undo', 'edit.redo', '-', 'edit.selectAll', 'edit.deselect', '-', 'sticker.delete'] },
+  { label: 'File', items: ['file.new', 'file.open', '-', 'file.save', 'file.saveAs', '-', 'file.import', 'file.importURL', '-', 'file.export', 'file.print', '-', 'app.quit'] },
+  { label: 'Edit', items: ['edit.undo', 'edit.redo', '-', 'edit.selectAll', 'edit.deselect', '-', 'sticker.delete', '-', 'app.settings'] },
   {
     label: 'Sticker',
     items: [
@@ -188,7 +190,7 @@ export const menus: { label: string; items: string[] }[] = [
       'sticker.resetTransform', '-', 'sticker.copyBorder', 'sticker.copyAdjustments', 'sticker.copyAll', 'sticker.clearAdjustments', '-', 'sheet.arrange', 'page.add', 'page.removeEmpty',
     ],
   },
-  { label: 'View', items: ['view.zoomIn', 'view.zoomOut', 'view.fit', 'view.actual', '-', 'view.themeDark', 'view.themeLight', 'view.themeSystem'] },
+  { label: 'View', items: ['view.zoomIn', 'view.zoomOut', 'view.fit', 'view.actual', '-', 'view.debugConsole'] },
   { label: 'Help', items: ['help.formats', '-', 'help.github', 'help.issue', '-', 'help.about'] },
 ]
 

@@ -5,6 +5,7 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
 	"strings"
 
 	"github.com/wailsapp/wails/v2"
@@ -13,6 +14,8 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/linux"
 	"github.com/wailsapp/wails/v2/pkg/options/mac"
 	"github.com/wailsapp/wails/v2/pkg/options/windows"
+
+	"sheetsmith/internal/applog"
 )
 
 func main() {
@@ -51,6 +54,7 @@ func main() {
 			EnableFileDrop:     true, // OS file drops arrive as paths via OnFileDrop
 			DisableWebViewDrop: true,
 		},
+		Logger:        wailsLogger{}, // into the debug console (and stderr)
 		OnStartup:     app.startup,
 		OnBeforeClose: app.beforeClose,
 		Bind:          []interface{}{app},
@@ -68,4 +72,19 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+}
+
+// wailsLogger sends the framework's own log messages to the app log, so they
+// appear in the debug console. Wails filters by LogLevel before calling it.
+type wailsLogger struct{}
+
+func (wailsLogger) Print(m string)   { applog.Default.Add(applog.Info, "wails", m) }
+func (wailsLogger) Trace(m string)   { applog.Default.Add(applog.Debug, "wails", m) }
+func (wailsLogger) Debug(m string)   { applog.Default.Add(applog.Debug, "wails", m) }
+func (wailsLogger) Info(m string)    { applog.Default.Add(applog.Info, "wails", m) }
+func (wailsLogger) Warning(m string) { applog.Default.Add(applog.Warn, "wails", m) }
+func (wailsLogger) Error(m string)   { applog.Default.Add(applog.Error, "wails", m) }
+func (wailsLogger) Fatal(m string) {
+	applog.Default.Add(applog.Error, "wails", m)
+	os.Exit(1)
 }

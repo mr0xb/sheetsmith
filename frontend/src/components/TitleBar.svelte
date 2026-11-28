@@ -54,8 +54,11 @@
 
   <div class="actions">
     <button class="btn small" onclick={() => runCommand('file.import')}><Icon name="import" size={14} />Import</button>
-    <button class="btn small primary" disabled={!app.view?.stickers.length} onclick={() => runCommand('file.export')}>
-      <Icon name="printer" size={14} />Export / Print
+    <button class="btn small" disabled={!app.view?.stickers.length} onclick={() => runCommand('file.export')}>
+      <Icon name="download" size={14} />Export
+    </button>
+    <button class="btn small primary" disabled={!app.view?.stickers.length} onclick={() => runCommand('file.print')}>
+      <Icon name="printer" size={14} />Print
     </button>
   </div>
 

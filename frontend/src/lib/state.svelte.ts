@@ -4,10 +4,12 @@
 // through a latest-only queue so the UI never waits on the backend.
 import { EventsOn } from '../../wailsjs/runtime/runtime'
 import { api } from './api'
+import { debugLog } from './debuglog.svelte'
 import type { AdjustmentInstance, Capabilities, LayoutConfig, Page, Preset, Sticker, Values, View } from './types'
+import { isTheme, type Theme } from './themes'
 import { unitById } from './units'
 
-export type Theme = 'dark' | 'light' | 'system'
+export type { Theme }
 export type Tool = 'select' | 'hand'
 
 export interface Toast {
@@ -26,18 +28,40 @@ interface Prefs {
   collapsed: Record<string, boolean>
   lastExporter: string
   exportValues: Record<string, Values>
+  lastPrinter: string
+  /** PDF options used for printing, kept apart from PDF export's. */
+  printValues: Values
+  debugOpen: boolean
+  debugHeight: number
+  /** Levels and sources hidden in the Debug Console (e.g. "debug", "wails"). */
+  debugHide: string[]
 }
 
-const PREFS_KEY = 'sheetsmith.prefs.v1'
+/** Where preferences lived before settings.json; read once to migrate. */
+const LEGACY_PREFS_KEY = 'sheetsmith.prefs.v1'
+/** Wait this long after the last change before writing settings.json. */
+const SAVE_DELAY_MS = 400
 const defaultPrefs: Prefs = {
   theme: 'dark', unit: 'in', dockWidth: 320, layersRatio: 0.28, collapsed: {}, lastExporter: 'pdf', exportValues: {},
+  lastPrinter: '', printValues: {}, debugOpen: false, debugHeight: 220, debugHide: [],
 }
 
-function loadPrefs(): Prefs {
+/** Panel sizes and collapsed sections, restored by Settings › Reset Panel Layout. */
+export const defaultLayoutPrefs = { dockWidth: defaultPrefs.dockWidth, layersRatio: defaultPrefs.layersRatio, collapsed: {} }
+
+/** Fills in defaults for missing keys. Unknown keys are kept (and saved back). */
+function withDefaults(saved: unknown): Prefs {
+  const p: Prefs = { ...defaultPrefs, ...(saved && typeof saved === 'object' ? saved : {}) }
+  if (!isTheme(p.theme)) p.theme = defaultPrefs.theme
+  return p
+}
+
+function legacyPrefs(): Prefs | null {
   try {
-    return { ...defaultPrefs, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') }
+    const raw = localStorage.getItem(LEGACY_PREFS_KEY)
+    return raw ? withDefaults(JSON.parse(raw)) : null
   } catch {
-    return { ...defaultPrefs }
+    return null
   }
 }
 
@@ -54,8 +78,11 @@ class AppState {
   busy = $state<string | null>(null)
   progress = $state<{ done: number; total: number } | null>(null)
   toasts = $state<Toast[]>([])
-  prefs = $state<Prefs>(loadPrefs())
+  /** Saved to settings.json in the config directory (see loadPrefs). */
+  prefs = $state<Prefs>({ ...defaultPrefs })
   exportOpen = $state(false)
+  printOpen = $state(false)
+  settingsOpen = $state(false)
   urlOpen = $state(false)
   aboutOpen = $state(false)
   presets = $state<Preset[]>([])
@@ -66,7 +93,7 @@ class AppState {
   primary: Sticker | null = $derived(this.view?.stickers.find((s) => s.id === this.primaryId) ?? null)
   selected: Sticker[] = $derived(this.view?.stickers.filter((s) => this.selection.includes(s.id)) ?? [])
   unit = $derived(unitById(this.prefs.unit))
-  resolvedTheme: 'dark' | 'light' = $derived(
+  resolvedTheme: Exclude<Theme, 'system'> = $derived(
     this.prefs.theme === 'system' ? (this.systemDark ? 'dark' : 'light') : this.prefs.theme,
   )
   title = $derived.by(() => {
@@ -78,14 +105,64 @@ class AppState {
   private toastSeq = 0
   private pending = new Map<string, () => Promise<View>>()
   private inflight = new Set<string>()
+  private saveTimer: ReturnType<typeof setTimeout> | undefined
+  private saveFailed = false
+
+  /**
+   * Loads preferences from settings.json. Called before the UI mounts, so the
+   * saved theme applies from the first frame. On first run, preferences from
+   * older versions (kept in the webview's localStorage) are moved over.
+   */
+  async loadPrefs() {
+    try {
+      const saved = await api.loadSettings()
+      if (saved) {
+        this.prefs = withDefaults(saved)
+      } else {
+        const legacy = legacyPrefs()
+        if (legacy) {
+          this.prefs = legacy
+          await api.saveSettings($state.snapshot(this.prefs))
+          localStorage.removeItem(LEGACY_PREFS_KEY)
+        }
+      }
+    } catch (e) {
+      this.error(e) // e.g. settings.json was invalid and has been set aside
+    }
+  }
+
+  /** Writes any pending preference change now (before quitting). */
+  async flushPrefs() {
+    if (this.saveTimer === undefined) return
+    clearTimeout(this.saveTimer)
+    this.saveTimer = undefined
+    await this.savePrefs()
+  }
+
+  private async savePrefs() {
+    try {
+      await api.saveSettings($state.snapshot(this.prefs))
+      this.saveFailed = false
+    } catch (e) {
+      if (!this.saveFailed) this.error(e) // report once, not on every change
+      this.saveFailed = true
+    }
+  }
 
   async init() {
     $effect.root(() => {
       $effect(() => {
         document.documentElement.dataset.theme = this.resolvedTheme
       })
+      let first = true
       $effect(() => {
-        localStorage.setItem(PREFS_KEY, JSON.stringify(this.prefs))
+        JSON.stringify(this.prefs) // track every nested preference
+        if (first) return void (first = false) // just loaded; nothing changed yet
+        clearTimeout(this.saveTimer)
+        this.saveTimer = setTimeout(() => {
+          this.saveTimer = undefined
+          this.savePrefs()
+        }, SAVE_DELAY_MS)
       })
     })
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
@@ -99,6 +176,7 @@ class AppState {
     } catch (e) {
       this.error(e)
     }
+    debugLog.connectBackend(api.logs)
     EventsOn('sources-changed', () => this.refresh())
     EventsOn('export-progress', (p: { done: number; total: number }) => (this.progress = p))
   }

@@ -6,7 +6,23 @@ each sticker independently (color, light, effects, placement), and export a
 print-ready PDF with optional cut lines.
 
 Go + [Wails v2](https://wails.io) backend, Svelte 5 frontend. Frameless window
-with a custom title bar, dark/light/system themes.
+with a custom title bar and a Settings window (Ctrl+,) with six themes: System,
+Dark, Light, Nord, Dracula and Challenger Deep.
+
+### Where your data lives
+
+Everything per-user is in the OS config directory: `~/.config/sheetsmith` on
+Linux, `~/Library/Application Support/sheetsmith` on macOS, `%AppData%\sheetsmith`
+on Windows (`SHEETSMITH_CONFIG_DIR` overrides it):
+
+| File | Contents |
+| --- | --- |
+| `settings.json` | Theme, units, panel layout, last exporter/printer and their options. Safe to edit by hand while the app is closed; if it can't be read it is renamed to `settings.json.bad` and defaults are used. |
+| `presets.json`, `templates.json` | Saved adjustment presets and label templates. |
+| `imports/` | Images pasted or downloaded into a sheet. |
+
+Older versions kept settings in the webview's own storage; they are moved into
+`settings.json` on first launch.
 
 ## Quick start (Fedora)
 
@@ -98,9 +114,13 @@ edit `VERSION` before merging: an untagged version is released as-is.
   - *Crop marks* for a paper trimmer.
   - A printer *alignment offset* to correct off-center printing.
 
-  "Print…" opens the PDF in the system viewer. Choose *Actual size / 100%*
-  there. Cricut Design Space adds its own marks, so export a PNG without marks
+  Cricut Design Space adds its own marks, so export a PNG without marks
   for Cricut.
+- **Printing**: File › Print (Ctrl+P) sends the sheet straight to a printer
+  through CUPS (Linux, macOS), always at 100% scale and on paper matching the
+  page size, with the same options as the PDF export (kept separately).
+  *Open in PDF Viewer* is the fallback, and the only option on Windows for
+  now: choose *Actual size / 100%* in the viewer's print dialog.
 - **Projects** save as `.sheetsmith` JSON files that reference the original images.
 
 ## Architecture
@@ -122,15 +142,29 @@ internal/
   document/              saved project model
   editor/                app core: state, undo history, pages, sources, previews, export
   presets/               saved adjustment stacks
-  userdata/              per-user JSON storage (~/.config/sheetsmith)
+  userdata/              per-user JSON storage (~/.config/sheetsmith): settings, presets, templates
+  printing/              direct printing through CUPS (lpstat, lp)
+  applog/                in-memory backend log for the Debug Console (also echoed to stderr)
 third_party/oksvg/       vendored SVG renderer with a gradient fix (see PATCHES.md)
 frontend/src/
   lib/state.svelte.ts    global state; mirrors the Go editor's View
   lib/commands.ts        command registry: menus, shortcuts, context menus
   lib/panels.ts          dock panel registry
+  lib/themes.ts          theme list (tokens live in app.css)
+  lib/debuglog.svelte.ts Debug Console log: UI console, API call traces, backend log
   lib/controls/          Spec kind -> control component (ParamForm renders any []Spec)
   components/            title bar, toolbar, canvas, dock, dialogs
 ```
+
+**Debug Console.** View › Debug Console (Ctrl+J, or the bug icon in the
+status bar) docks a log under the canvas. It shows frontend `console` output
+and uncaught errors (*UI*), every backend call with its duration (*API*),
+the backend's own log (*Go*: imports, exports, printing, settings) and
+Wails' messages (*Wails*), with level/source filters and search. It is closed
+by default; the bug icon shows a red count when errors arrive while it's
+closed. In Go, log with `applog.Infof` / `Warnf` / `Errorf` / `Debugf` (the
+standard `log` package is routed there too). The backend keeps the last
+1000 entries, so opening the console shows what happened before.
 
 **One rendering path.** Previews and exports both call `render.RenderCell`.
 The UI loads previews from `/preview/{id}?s=scale&k=key`, rendered by Go.
@@ -160,7 +194,7 @@ frontend code.
 | **Control kind** (existing: slider, number, length, toggle, select, color, curve, file) | Add a `Kind` in `params.go` + `types.ts`, write a component taking `ControlProps`, add it to `lib/controls/registry.ts`. |
 | **Menu item / shortcut** | `registerCommands({...})` in `lib/commands.ts`, then reference its ID in `menus`. |
 | **Dock panel** | Write a component using `<Panel>`, add it to `lib/panels.ts`. |
-| **Theme** | Add a `[data-theme='name']` block in `src/app.css`. |
+| **Theme** | Add a `[data-theme='name']` block in `src/app.css` (every token the other themes define) and an entry in `lib/themes.ts`. Settings previews it automatically. |
 
 Example: a complete "Sepia" adjustment.
 
@@ -187,7 +221,8 @@ func init() {
 
 - Label templates match the published specs and are checked to be centered on
   their sheets, but printers vary: print a test page on plain paper, hold it
-  against a label sheet, and use the export's *Printer alignment* offsets if needed.
+  against a label sheet, and use the *Printer alignment* offsets (in Print and
+  in the PDF export) if needed.
 - Silhouette marks use Studio's defaults (5 mm square, 20 mm × 0.5 mm L-marks,
   10 mm inset). Match the inset to Studio's Registration Marks panel.
 

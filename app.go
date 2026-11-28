@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"os/exec"
@@ -12,11 +13,13 @@ import (
 	goruntime "runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"sheetsmith/internal/adjust"
+	"sheetsmith/internal/applog"
 	"sheetsmith/internal/document"
 	"sheetsmith/internal/editor"
 	"sheetsmith/internal/export"
@@ -25,6 +28,7 @@ import (
 	"sheetsmith/internal/layout"
 	"sheetsmith/internal/params"
 	"sheetsmith/internal/presets"
+	"sheetsmith/internal/printing"
 	"sheetsmith/internal/render"
 	"sheetsmith/internal/userdata"
 )
@@ -39,6 +43,8 @@ type App struct {
 	// emit sends an event to the frontend. Swappable so the app can run
 	// outside Wails (see browserdev.go).
 	emit func(name string, data ...any)
+	// settingsMu serializes settings.json writes (each call runs on its own goroutine).
+	settingsMu sync.Mutex
 }
 
 // NewApp creates the application.
@@ -50,11 +56,50 @@ func NewApp() *App {
 		}
 	}
 	a.ed = editor.New(func() { a.emit("sources-changed") })
+	a.streamLogs()
 	loadUserTemplates()
 	return a
 }
 
-func (a *App) startup(ctx context.Context) { a.ctx = ctx }
+func (a *App) startup(ctx context.Context) {
+	a.ctx = ctx
+	applog.Infof("Sheetsmith %s (build %s) on %s/%s", version, buildNumber, goruntime.GOOS, goruntime.GOARCH)
+}
+
+// streamLogs sends every new log entry to the UI's debug console as a "log"
+// event, and routes the standard log package into the same log. Events are
+// emitted from one goroutine so that logging from inside Wails (or from an
+// emit) never re-enters EventsEmit; if the queue is full the entry is still
+// in the backlog that Logs returns.
+func (a *App) streamLogs() {
+	log.SetFlags(0)
+	log.SetOutput(applog.Default.Writer(applog.Info, "go"))
+	queue := make(chan applog.Entry, 512)
+	applog.Default.SetSink(func(e applog.Entry) {
+		select {
+		case queue <- e:
+		default:
+		}
+	})
+	go func() {
+		for e := range queue {
+			a.emit("log", e)
+		}
+	}()
+}
+
+// Logs returns the recent backend log entries, oldest first, for the debug
+// console's backlog. New entries arrive as "log" events.
+func (a *App) Logs() []applog.Entry { return applog.Default.Entries() }
+
+// runCtx is the context for long-running work. It falls back to
+// context.Background() in browser dev mode, where Wails never sets a.ctx.
+func (a *App) runCtx() context.Context {
+	if a.ctx == nil {
+		return context.Background()
+	}
+	return a.ctx
+}
 
 // beforeClose asks before discarding unsaved work.
 func (a *App) beforeClose(ctx context.Context) bool {
@@ -159,7 +204,7 @@ func (a *App) ImportDialog(startCell int) (editor.ImportResult, error) {
 	if err != nil || len(paths) == 0 {
 		return editor.ImportResult{View: a.ed.State()}, err
 	}
-	return a.ed.Import(paths, startCell), nil
+	return a.importFiles(paths, startCell), nil
 }
 
 // ImportData imports image bytes pasted from the clipboard (base64). The
@@ -173,25 +218,31 @@ func (a *App) ImportData(name, dataBase64 string, startCell int) (editor.ImportR
 	if err != nil {
 		return editor.ImportResult{View: a.ed.State()}, err
 	}
-	return a.ed.Import([]string{p}, startCell), nil
+	return a.importFiles([]string{p}, startCell), nil
 }
 
 // ImportURL downloads an image from the web and imports it.
 func (a *App) ImportURL(url string, startCell int) (editor.ImportResult, error) {
-	ctx := a.ctx
-	if ctx == nil {
-		ctx = context.Background()
-	}
-	p, err := importer.Download(ctx, url)
+	p, err := importer.Download(a.runCtx(), url)
 	if err != nil {
+		applog.Warnf("import: download failed: %v", err)
 		return editor.ImportResult{View: a.ed.State()}, err
 	}
-	return a.ed.Import([]string{p}, startCell), nil
+	return a.importFiles([]string{p}, startCell), nil
 }
 
 // ImportPaths imports files dropped onto the window.
 func (a *App) ImportPaths(paths []string, startCell int) editor.ImportResult {
-	return a.ed.Import(paths, startCell)
+	return a.importFiles(paths, startCell)
+}
+
+func (a *App) importFiles(paths []string, startCell int) editor.ImportResult {
+	res := a.ed.Import(paths, startCell)
+	applog.Infof("import: added %d of %d file(s)", len(res.Added), len(paths))
+	for _, s := range res.Skipped {
+		applog.Warnf("import: skipped %s", s)
+	}
+	return res
 }
 
 // ---- Edits (continuous=true while a slider is being dragged) ----
@@ -256,17 +307,118 @@ func (a *App) Export(exporterID string, v params.Values) (editor.ExportResult, e
 // Print exports a PDF to a temporary file and opens it in the system viewer,
 // whose print dialog handles printer selection, paper and scaling.
 // Make sure "Actual size" / 100% scale is chosen when printing.
+// This is the fallback where direct printing (PrintTo) isn't available.
 func (a *App) Print(v params.Values) (editor.ExportResult, error) {
-	dir := filepath.Join(os.TempDir(), "sheetsmith")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	path, err := printTempPath()
+	if err != nil {
 		return editor.ExportResult{}, err
 	}
-	path := filepath.Join(dir, "print-"+strconv.FormatInt(time.Now().Unix(), 10)+".pdf")
 	res, err := a.exportTo(path, "pdf", v)
 	if err != nil {
+		os.Remove(path)
 		return res, err
 	}
-	return res, openWithSystem(path)
+	if err := openWithSystem(path); err != nil {
+		applog.Errorf("print: couldn't open the PDF viewer: %v", err)
+		return res, err
+	}
+	applog.Infof("print: opened %s in the system PDF viewer", path)
+	return res, nil // the viewer needs the file, so it stays in the temp dir
+}
+
+// Printers lists the printers available for direct printing. The list is
+// empty where CUPS isn't installed (Windows); the UI then offers only
+// opening the PDF in the system viewer.
+func (a *App) Printers() ([]printing.Printer, error) {
+	if !printing.Available() {
+		applog.Infof("print: lp/lpstat not found, so direct printing is unavailable")
+		return []printing.Printer{}, nil
+	}
+	list, err := printing.List(a.runCtx())
+	if err != nil {
+		applog.Warnf("print: listing printers failed: %v", err)
+		return nil, err
+	}
+	applog.Debugf("print: found %d printer(s)", len(list))
+	return list, nil
+}
+
+// PrintResult reports a job sent with PrintTo.
+type PrintResult struct {
+	Job      string   `json:"job"` // CUPS job ID, e.g. "Office-42"
+	Warnings []string `json:"warnings"`
+}
+
+// PrintTo renders the sheet as a PDF and sends it straight to a printer at
+// 100% scale, on paper matching the document's page size.
+func (a *App) PrintTo(printer string, copies int, v params.Values) (PrintResult, error) {
+	path, err := printTempPath()
+	if err != nil {
+		return PrintResult{}, err
+	}
+	defer os.Remove(path) // by then lp has copied it into the print spool
+	res, err := a.exportTo(path, "pdf", v)
+	if err != nil {
+		return PrintResult{Warnings: res.Warnings}, err
+	}
+	st := a.ed.State()
+	job, err := printing.Print(a.runCtx(), path, printing.Options{
+		Printer: printer,
+		Copies:  copies,
+		Title:   "Sheetsmith - " + nameOr(st.FilePath, "Untitled"),
+		Media:   printing.MediaFor(st.Page.SizeID),
+	})
+	if err != nil {
+		applog.Errorf("print: %s: %v", printer, err)
+	} else {
+		applog.Infof("print: sent %d copy(s) to %s as job %s", max(copies, 1), printer, job)
+	}
+	return PrintResult{Job: job, Warnings: res.Warnings}, err
+}
+
+// printTempPath reserves a unique PDF path in the temp directory.
+func printTempPath() (string, error) {
+	dir := filepath.Join(os.TempDir(), "sheetsmith")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	f, err := os.CreateTemp(dir, "print-*.pdf")
+	if err != nil {
+		return "", err
+	}
+	f.Close()
+	return f.Name(), nil
+}
+
+// ---- Settings ----
+
+// LoadSettings returns the UI preferences from settings.json in the config
+// directory (~/.config/sheetsmith on Linux), or nil before the first save.
+// The frontend owns their shape (see Prefs in frontend/src/lib/state.svelte.ts).
+func (a *App) LoadSettings() (map[string]any, error) {
+	a.settingsMu.Lock()
+	defer a.settingsMu.Unlock()
+	var s map[string]any
+	if err := userdata.LoadOrSetAside("settings", &s); err != nil {
+		applog.Warnf("settings: %v", err)
+		return nil, err
+	}
+	if s == nil {
+		applog.Infof("settings: no settings.json yet")
+	}
+	return s, nil
+}
+
+// SaveSettings writes the UI preferences to settings.json.
+func (a *App) SaveSettings(s map[string]any) error {
+	a.settingsMu.Lock()
+	defer a.settingsMu.Unlock()
+	if err := userdata.Save("settings", s); err != nil {
+		applog.Errorf("settings: save failed: %v", err)
+		return err
+	}
+	applog.Debugf("settings: saved")
+	return nil
 }
 
 // ShowInFolder opens the folder containing a file.
@@ -290,15 +442,23 @@ func (a *App) exportTo(path, exporterID string, v params.Values) (editor.ExportR
 	progress := func(done, total int) {
 		a.emit("export-progress", map[string]int{"done": done, "total": total})
 	}
-	warnings, err := a.ed.Export(a.ctx, exporterID, v, open, progress)
+	start := time.Now()
+	applog.Debugf("export: %s to %s, options %v", exporterID, path, v)
+	warnings, err := a.ed.Export(a.runCtx(), exporterID, v, open, progress)
 	res.Warnings = warnings
+	for _, w := range warnings {
+		applog.Warnf("export: %s", w)
+	}
 	if err != nil {
+		applog.Errorf("export: %s failed after %v: %v", exporterID, time.Since(start).Round(time.Millisecond), err)
 		for _, p := range res.Paths {
 			os.Remove(p)
 		}
 		res.Paths = nil
+		return res, err
 	}
-	return res, err
+	applog.Infof("export: %s, %d file(s) in %v: %s", exporterID, len(res.Paths), time.Since(start).Round(time.Millisecond), strings.Join(res.Paths, ", "))
+	return res, nil
 }
 
 func isMultiPage(exporterID string) bool {
