@@ -30,4 +30,4 @@ browserdev:   ## Run the UI in a normal browser at http://127.0.0.1:34115 (no We
 	go run -tags browserdev -ldflags "$(LDFLAGS)" .
 
 deps:         ## Fedora system packages for building the desktop app
-	sudo dnf install -y webkit2gtk4.1-devel gtk3-devel gcc pkgconf-pkg-config
+	sudo apt install -y webkit2gtk4.1-devel gtk3-devel gcc pkgconf-pkg-config
