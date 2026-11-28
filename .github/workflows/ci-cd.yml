@@ -52,10 +52,10 @@ jobs:
             goos: windows
             goarch: amd64
             suffix: windows-amd64.exe
-          - os: macos
-            goos: darwin
-            goarch: amd64
-            suffix: macos-amd64
+          #- os: macos
+          #  goos: darwin
+          #  goarch: amd64
+          #  suffix: macos-amd64
     steps:
       - uses: actions/checkout@v4
         with:
