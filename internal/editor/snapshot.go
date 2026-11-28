@@ -18,6 +18,9 @@ func (e *Editor) Restore(d *document.Document, path string) View {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.doc, e.path, e.dirty = d, path, true
+	// The restored sheet is a bundle only if its own file is one; never keep
+	// the flag from whatever was open before (Save As would write a bundle).
+	e.bundle = path != "" && document.IsBundle(path)
 	e.undo, e.redo, e.lastKey = nil, nil, ""
 	syncItems(d)
 	for _, s := range d.Stickers {

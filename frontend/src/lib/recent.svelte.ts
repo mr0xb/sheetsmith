@@ -4,6 +4,7 @@
 import { untrack } from 'svelte'
 import { api } from './api'
 import { registerCommands, type Command } from './commands'
+import { confirmDiscard } from './confirm.svelte'
 import { app } from './state.svelte'
 
 /** Mirrors recent.Entry in internal/recent. */
@@ -29,6 +30,7 @@ async function update(fn: () => Promise<RecentFile[]>) {
 const refresh = () => update(api.recentFiles)
 
 async function open(path: string) {
+  if (!(await confirmDiscard('opening another sheet'))) return
   const v = await app.act(() => api.openRecent(path))
   if (!v) refresh() // a missing file was dropped from the list
 }

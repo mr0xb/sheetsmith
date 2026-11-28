@@ -6,13 +6,14 @@ import (
 	"path/filepath"
 	"testing"
 
+	"sheetsmith/internal/document"
 	"sheetsmith/internal/layout"
 	"sheetsmith/internal/render"
 )
 
 // Tests for interactions between features that were built on separate
 // branches: auto-pack rotation × low-res warning, text stickers × low-res,
-// text stickers × project bundles.
+// text stickers × project bundles, autosave × project bundles.
 
 // A sticker auto-pack turned 90° prints at the same resolution as upright:
 // DPI is measured in the sticker's own frame, not its rotated footprint.
@@ -92,5 +93,24 @@ func TestBundleWithTextSticker(t *testing.T) {
 	}
 	if missing := e2.MissingSources(); len(missing) != 0 {
 		t.Fatalf("missing after reopening: %+v", missing)
+	}
+}
+
+// Restoring autosaved work takes the bundle flag from the restored sheet's
+// own file, not from whatever sheet was open before.
+func TestRestoreResetsBundleFlag(t *testing.T) {
+	t.Setenv("SHEETSMITH_CONFIG_DIR", t.TempDir())
+	dir := t.TempDir()
+	e := New(nil)
+	e.Import([]string{writePNG(t, dir, "red.png", 40, 30, color.NRGBA{255, 0, 0, 255})}, -1)
+	v, err := e.SaveBundle(filepath.Join(dir, "packed"))
+	if err != nil || !v.Bundle {
+		t.Fatalf("SaveBundle: bundle=%v err=%v", v.Bundle, err)
+	}
+	if v := e.Restore(document.New(), ""); v.Bundle {
+		t.Fatal("untitled restored sheet still flagged as a bundle")
+	}
+	if v := e.Restore(document.New(), v.FilePath); !v.Bundle {
+		t.Fatal("sheet restored from a bundle file not flagged as a bundle")
 	}
 }
