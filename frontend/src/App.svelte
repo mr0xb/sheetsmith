@@ -14,6 +14,8 @@
   import SettingsDialog from './components/SettingsDialog.svelte'
   import { handleKeydown } from './lib/commands'
   import { app } from './lib/state.svelte'
+  import UpdateDialog from './components/UpdateDialog.svelte'
+  import { updates } from './lib/updates.svelte'
 
   onMount(() => {
     app.init()
@@ -46,6 +48,7 @@
 {#if app.settingsOpen}<SettingsDialog />{/if}
 {#if app.urlOpen}<UrlDialog />{/if}
 {#if app.aboutOpen}<AboutDialog />{/if}
+{#if updates.open}<UpdateDialog />{/if}
 {#if app.busy}
   <div class="busy"><span class="spinner"></span>{app.busy}</div>
 {/if}

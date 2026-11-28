@@ -19,6 +19,8 @@ function call<T>(method: string, ...args: unknown[]): Promise<T> {
 export const api = {
   capabilities: () => call<Capabilities>('Capabilities'),
   about: () => call<AboutInfo>('About'),
+  /** Asks GitHub for the latest release (only when the user asks). */
+  checkForUpdates: () => call<import('./updates.svelte').UpdateResult>('CheckForUpdates'),
   state: () => call<View>('State'),
   newDocument: () => call<View>('NewDocument'),
   openProject: () => call<View>('OpenProject'),

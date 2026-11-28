@@ -6,6 +6,7 @@
   import { api } from '../lib/api'
   import { app } from '../lib/state.svelte'
   import type { AboutInfo } from '../lib/types'
+  import { updates } from '../lib/updates.svelte'
   import Icon from './Icon.svelte'
 
   let info = $state<AboutInfo | null>(null)
@@ -64,6 +65,12 @@
   }
 
   const close = () => (app.aboutOpen = false)
+
+  /** Shows the full result (with release notes) in the update dialog. */
+  function updateDetails() {
+    close()
+    updates.open = true
+  }
 </script>
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && close()} />
@@ -85,6 +92,23 @@
         <dt>Runtime</dt><dd>Go {info.go}{#if info.wails}&nbsp;· Wails {info.wails}{/if}</dd>
       </dl>
     {/if}
+
+    <div class="update" aria-live="polite">
+      {#if updates.checking}
+        <span class="spin"><Icon name="loader" size={13} /></span>Checking for updates…
+      {:else if updates.error}
+        <span class="danger"><Icon name="circle-x" size={13} /></span>Couldn't check for updates.
+        <button class="link" title={updates.error} onclick={updateDetails}>Details…</button>
+      {:else if updates.result?.available}
+        <span class="accent"><Icon name="download" size={13} /></span>Version {updates.result.latest} is available.
+        <button class="link" onclick={updateDetails}>What's new…</button>
+      {:else if updates.result}
+        <span class="success"><Icon name="circle-check" size={13} /></span>
+        {updates.result.ahead ? `Newer than the latest release (${updates.result.latest}).` : 'Sheetsmith is up to date.'}
+      {:else}
+        <button class="btn small" onclick={() => updates.check()}>Check for Updates</button>
+      {/if}
+    </div>
 
     <div class="actions">
       <button class="btn primary" onclick={() => BrowserOpenURL(info?.repoUrl ?? 'https://github.com/mr0xb/sheetsmith')}>
@@ -176,6 +200,49 @@
   }
   .mono {
     font-family: ui-monospace, monospace;
+  }
+  .update {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 6px;
+    min-height: 24px;
+    margin: 12px 0 0;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .update > span {
+    display: flex;
+  }
+  .accent {
+    color: var(--accent);
+  }
+  .success {
+    color: var(--success);
+  }
+  .danger {
+    color: var(--danger);
+  }
+  .spin {
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .link {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--accent);
+    font-size: inherit;
+    cursor: pointer;
+  }
+  .link:hover {
+    color: var(--accent-hover);
+    text-decoration: underline;
   }
   .actions {
     display: flex;

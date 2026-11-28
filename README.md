@@ -55,6 +55,15 @@ that tag already exists, CI first bumps `VERSION` (and `productVersion` in
 commit message or PR title to bump those instead. To pick a version by hand,
 edit `VERSION` before merging: an untagged version is released as-is.
 
+**Help › Check for Updates…** (or *Check for Updates* in About) asks
+GitHub's releases API for the latest release and says whether you're up to
+date, or shows the new version's release notes with a button to its
+release page. Sheetsmith never checks on its own: there is no check at
+startup or in the background, and the request carries no user data (just a
+`Sheetsmith/<version>` User-Agent). Development builds (`0.1.0-dev`) count
+as older than the release they lead up to. Set `SHEETSMITH_UPDATE_URL` to
+test against another server that serves the same JSON.
+
 ## Features
 
 - **Formats**: JPEG (auto-rotated from EXIF), PNG, WebP, BMP, TIFF, GIF,
@@ -147,6 +156,7 @@ internal/
   userdata/              per-user JSON storage (~/.config/sheetsmith): settings, presets, templates
   printing/              direct printing through CUPS (lpstat, lp)
   applog/                in-memory backend log for the Debug Console (also echoed to stderr)
+  updates/               manual update check: GitHub latest release, semver comparison
 third_party/oksvg/       vendored SVG renderer with a gradient fix (see PATCHES.md)
 frontend/src/
   lib/state.svelte.ts    global state; mirrors the Go editor's View
