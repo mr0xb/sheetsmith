@@ -1,9 +1,9 @@
-<!-- Settings › MCP Server: turns the local MCP server (app_mcp.go) on or off
+<!-- Settings › Tools › MCP Server: turns the local MCP server (app_mcp.go) on or off
      and shows how to connect an AI client to it. -->
 <script lang="ts">
-  import { api, type MCPStatus } from '../lib/api'
-  import { app } from '../lib/state.svelte'
-  import Icon from './Icon.svelte'
+  import { api, type MCPStatus } from '../../lib/api'
+  import { app } from '../../lib/state.svelte'
+  import Icon from '../Icon.svelte'
 
   let status = $state<MCPStatus | null>(null)
   let port = $state(7345)
@@ -58,6 +58,7 @@
 </script>
 
 {#if status}
+  <h3>Local MCP server</h3>
   <div class="row">
     <span class="grow">
       <span class="title">Let AI assistants on this computer use Sheetsmith</span>
@@ -134,6 +135,11 @@
 {/if}
 
 <style>
+  h3 {
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 600;
+  }
   .row {
     display: flex;
     align-items: center;

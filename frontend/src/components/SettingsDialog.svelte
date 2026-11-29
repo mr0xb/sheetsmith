@@ -1,30 +1,107 @@
-<!-- Edit › Settings: appearance and other preferences. Changes apply
-     immediately and are saved with the rest of the preferences. -->
+<!-- Edit › Settings: a searchable tree of pages on the left (lib/settingsTree.ts),
+     the selected page on the right. Changes apply immediately and are saved
+     with the rest of the preferences, as are the last page and collapsed groups. -->
 <script lang="ts">
-  import { api } from '../lib/api'
-  import { app, defaultLayoutPrefs } from '../lib/state.svelte'
-  import { SYSTEM_THEME, themes } from '../lib/themes.svelte'
-  import { UNITS } from '../lib/units'
+  import { tick } from 'svelte'
+  import { locate, searchTree, splitMatch, visibleRows, type Located, type SettingsNode } from '../lib/settingsTree'
+  import { app } from '../lib/state.svelte'
   import Icon from './Icon.svelte'
-  import McpSettings from './McpSettings.svelte'
 
-  const unitNames: Record<string, string> = { in: 'Inches', mm: 'Millimeters', cm: 'Centimeters', pt: 'Points' }
+  const DEFAULT_PAGE = 'appearance'
 
-  function resetLayout() {
-    Object.assign(app.prefs, structuredClone(defaultLayoutPrefs))
-    app.toast('Panel layout reset', 'info')
+  let query = $state('')
+  let searchEl: HTMLInputElement | undefined = $state()
+  let treeEl: HTMLElement | undefined = $state()
+
+  const keep = $derived(searchTree(query))
+  const collapsed = $derived(new Set(app.prefs.settingsCollapsed))
+  const rows = $derived(visibleRows(keep, collapsed))
+  const current: Located = $derived(locate(app.prefs.settingsPage) ?? locate(DEFAULT_PAGE)!)
+  const selectedId = $derived(current.node.id)
+
+  // A search that hides the open page moves to the first page it found.
+  $effect(() => {
+    if (keep && !keep.has(selectedId)) {
+      const first = rows.find((r) => r.node.component) ?? rows[0]
+      if (first) select(first.node.id)
+    }
+  })
+
+  $effect(() => {
+    searchEl?.focus()
+  })
+
+  function select(id: string) {
+    app.prefs.settingsPage = id
   }
 
-  const choices = $derived([
-    { id: SYSTEM_THEME, name: 'System', note: 'Dark or Light, following your desktop' },
-    ...themes.list,
-  ])
+  function setCollapsed(id: string, value: boolean) {
+    const s = new Set(app.prefs.settingsCollapsed)
+    if (value) s.add(id)
+    else s.delete(id)
+    app.prefs.settingsCollapsed = [...s]
+  }
 
-  async function openThemesFolder() {
-    try {
-      await api.openThemesFolder()
-    } catch (e) {
-      app.error(e)
+  const isOpen = (n: SettingsNode) => !!n.children && (!!keep || !collapsed.has(n.id))
+
+  async function focusRow(id: string) {
+    await tick()
+    treeEl?.querySelector<HTMLElement>(`[data-id="${id}"]`)?.focus()
+  }
+
+  function go(id: string) {
+    select(id)
+    focusRow(id)
+  }
+
+  function onTreeKey(e: KeyboardEvent) {
+    const i = rows.findIndex((r) => r.node.id === selectedId)
+    const row = rows[i]
+    if (!row) return
+    const n = row.node
+    switch (e.key) {
+      case 'ArrowDown':
+        if (i < rows.length - 1) go(rows[i + 1].node.id)
+        break
+      case 'ArrowUp':
+        if (i > 0) go(rows[i - 1].node.id)
+        else searchEl?.focus()
+        break
+      case 'Home':
+        go(rows[0].node.id)
+        break
+      case 'End':
+        go(rows[rows.length - 1].node.id)
+        break
+      case 'ArrowRight':
+        if (n.children && !isOpen(n)) setCollapsed(n.id, false)
+        else if (n.children) go(n.children[0].id)
+        break
+      case 'ArrowLeft':
+        if (n.children && isOpen(n) && !keep) setCollapsed(n.id, true)
+        else if (row.path.length) go(row.path[row.path.length - 1].id)
+        break
+      case 'Enter':
+      case ' ':
+        if (n.children && !keep) setCollapsed(n.id, isOpen(n))
+        break
+      default:
+        // Typing in the tree searches, as in IntelliJ.
+        if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          query += e.key
+          searchEl?.focus()
+        } else return
+    }
+    e.preventDefault()
+  }
+
+  function onSearchKey(e: KeyboardEvent) {
+    if (e.key === 'ArrowDown' || e.key === 'Enter') {
+      e.preventDefault()
+      focusRow(selectedId)
+    } else if (e.key === 'Escape' && query) {
+      e.stopPropagation() // clear the search instead of closing
+      query = ''
     }
   }
 
@@ -33,14 +110,9 @@
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && close()} />
 
-{#snippet mini(theme: string)}
-  <div class="mini" data-theme={theme}>
-    <div class="m-bar"><i></i><i></i><i></i><span class="m-btn"></span></div>
-    <div class="m-body">
-      <div class="m-canvas"><div class="m-page"><span></span><span class="sel"></span></div></div>
-      <div class="m-dock"><b></b><b class="dim"></b><b class="dim"></b><span class="m-slider"></span></div>
-    </div>
-  </div>
+{#snippet label(text: string)}
+  {@const [a, m, b] = splitMatch(text, query)}
+  {a}{#if m}<mark>{m}</mark>{/if}{b}
 {/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
@@ -50,69 +122,86 @@
       <span>Settings</span>
       <button class="btn ghost icon" onclick={close} aria-label="Close"><Icon name="x" size={15} /></button>
     </header>
-    <div class="content">
-      <section>
-        <h2>Theme</h2>
-        <div class="themes" role="radiogroup" aria-label="Theme">
-          {#each choices as t (t.id)}
-            <button
-              class="theme"
-              class:active={app.prefs.theme === t.id}
-              role="radio"
-              aria-checked={app.prefs.theme === t.id}
-              onclick={() => (app.prefs.theme = t.id)}
+    <div class="body">
+      <nav>
+        <label class="search">
+          <Icon name="search" size={13} />
+          <input
+            bind:this={searchEl}
+            bind:value={query}
+            onkeydown={onSearchKey}
+            placeholder="Search settings"
+            aria-label="Search settings"
+            spellcheck="false"
+          />
+          {#if query}
+            <button class="clear" onclick={() => (query = '')} aria-label="Clear search"><Icon name="x" size={12} /></button>
+          {/if}
+        </label>
+        <!-- Focus is on the rows (roving tabindex), not the tree itself. -->
+        <!-- svelte-ignore a11y_interactive_supports_focus -->
+        <div class="tree" role="tree" aria-label="Settings pages" bind:this={treeEl} onkeydown={onTreeKey}>
+          {#each rows as r (r.node.id)}
+            {@const n = r.node}
+            <div
+              class="item"
+              class:selected={n.id === selectedId}
+              class:group={!!n.children}
+              role="treeitem"
+              aria-level={r.depth + 1}
+              aria-selected={n.id === selectedId}
+              aria-expanded={n.children ? isOpen(n) : undefined}
+              tabindex={n.id === selectedId ? 0 : -1}
+              data-id={n.id}
+              style:padding-left="{6 + r.depth * 16}px"
+              onclick={() => select(n.id)}
+              ondblclick={() => n.children && !keep && setCollapsed(n.id, isOpen(n))}
             >
-              <div class="preview">
-                {#if t.id === SYSTEM_THEME}
-                  {@render mini('dark')}
-                  <div class="half">{@render mini('light')}</div>
-                {:else}
-                  {@render mini(t.id)}
-                {/if}
-              </div>
-              <span class="label">
-                {#if app.prefs.theme === t.id}<Icon name="check" size={13} />{/if}{t.name}
-              </span>
-              {#if t.note}<span class="note">{t.note}</span>{/if}
-            </button>
+              {#if n.children}
+                <button
+                  class="twisty"
+                  tabindex="-1"
+                  aria-hidden="true"
+                  onclick={(e) => {
+                    e.stopPropagation()
+                    if (!keep) setCollapsed(n.id, isOpen(n))
+                  }}><Icon name={isOpen(n) ? 'chevron-down' : 'chevron-right'} size={13} /></button
+                >
+              {:else}
+                <span class="twisty"></span>
+              {/if}
+              <span class="name">{@render label(n.label)}</span>
+            </div>
+          {:else}
+            <p class="empty muted">Nothing found</p>
           {/each}
         </div>
-        <div class="row theme-actions">
-          <span class="muted hint" title={themes.dir}>
-            Themes are JSON files in the themes folder. Edit one or add your own, then reload.
-          </span>
-          <button class="btn" onclick={openThemesFolder}><Icon name="open" size={14} />Open Folder</button>
-          <button class="btn" onclick={() => app.loadThemes(true)}><Icon name="rotate-ccw" size={14} />Reload</button>
-        </div>
-      </section>
+      </nav>
 
-      <section>
-        <h2>Units</h2>
-        <div class="segmented" role="radiogroup" aria-label="Measurement units">
-          {#each UNITS as u (u.id)}
-            <button
-              class:active={app.prefs.unit === u.id}
-              role="radio"
-              aria-checked={app.prefs.unit === u.id}
-              onclick={() => (app.prefs.unit = u.id)}>{unitNames[u.id] ?? u.label}</button
-            >
+      <main>
+        <div class="crumbs">
+          {#each current.path as p (p.id)}
+            <button class="crumb" onclick={() => select(p.id)}>{p.label}</button>
+            <Icon name="chevron-right" size={12} />
           {/each}
+          <span class="crumb here">{current.node.label}</span>
         </div>
-        <p class="muted hint">Used for page sizes, layout measurements and sticker sizes. Files always store exact sizes.</p>
-      </section>
-
-      <section>
-        <h2>MCP Server</h2>
-        <McpSettings />
-      </section>
-
-      <section>
-        <h2>Panels</h2>
-        <div class="row">
-          <span class="muted hint">Restore the side panel's width, the Stickers list height and collapsed sections.</span>
-          <button class="btn" onclick={resetLayout}><Icon name="rotate-ccw" size={14} />Reset Panel Layout</button>
+        <div class="page">
+          {#if current.node.component}
+            {@const Page = current.node.component}
+            {#key current.node.id}<Page />{/key}
+          {:else if current.node.children}
+            <div class="links">
+              {#each current.node.children as c (c.id)}
+                <button class="link" onclick={() => select(c.id)}>
+                  <span class="link-title">{c.label}<Icon name="chevron-right" size={13} /></span>
+                  {#if c.description}<span class="muted">{c.description}</span>{/if}
+                </button>
+              {/each}
+            </div>
+          {/if}
         </div>
-      </section>
+      </main>
     </div>
     <footer>
       <span class="spacer"></span>
@@ -132,14 +221,15 @@
     background: rgba(0, 0, 0, 0.45);
   }
   .dialog {
-    width: 600px;
-    max-height: 88vh;
+    width: min(860px, 94vw);
+    height: min(620px, 88vh);
     display: flex;
     flex-direction: column;
     background: var(--bg-panel);
     border: 1px solid var(--border);
     border-radius: 8px;
     box-shadow: var(--menu-shadow);
+    overflow: hidden;
   }
   header,
   footer {
@@ -159,196 +249,175 @@
   .spacer {
     flex: 1;
   }
-  .content {
-    padding: 4px 16px 12px;
-    overflow-y: auto;
-  }
-  section + section {
-    border-top: 1px solid var(--border);
-  }
-  h2 {
-    margin: 14px 0 10px;
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--text-dim);
-  }
-  .themes {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-    padding-bottom: 6px;
-  }
-  .theme {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 3px;
-    padding: 6px 6px 8px;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    background: var(--bg-input);
-    text-align: left;
-    cursor: pointer;
-  }
-  .theme:hover {
-    border-color: var(--border-strong);
-  }
-  .theme.active {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
-  }
-  .label {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    margin-top: 4px;
-    padding: 0 2px;
-    font-weight: 600;
-  }
-  .note {
-    padding: 0 2px;
-    font-size: 10.5px;
-    color: var(--text-faint);
-  }
-  .preview {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 16 / 10;
-    border-radius: 4px;
-    overflow: hidden;
-    border: 1px solid var(--border);
-  }
-  .half {
-    position: absolute;
-    inset: 0;
-    clip-path: polygon(0 0, 100% 0, 0 100%);
-  }
-
-  /* Miniature app window, drawn with the theme's own tokens. */
-  .mini {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    background: var(--bg-app);
-  }
-  .m-bar {
-    display: flex;
-    align-items: center;
-    gap: 3px;
-    height: 14%;
-    padding: 0 5px;
-    background: var(--bg-chrome);
-    border-bottom: 1px solid var(--border);
-  }
-  .m-bar i {
-    width: 12%;
-    height: 30%;
-    border-radius: 1px;
-    background: var(--text-faint);
-  }
-  .m-btn {
-    margin-left: auto;
-    width: 16%;
-    height: 50%;
-    border-radius: 2px;
-    background: var(--accent);
-  }
-  .m-body {
+  .body {
     flex: 1;
     display: flex;
     min-height: 0;
   }
-  .m-canvas {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--bg-pasteboard);
-  }
-  .m-page {
-    position: relative;
-    height: 78%;
-    aspect-ratio: 8.5 / 11;
-    background: #fff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-  }
-  .m-page span {
-    position: absolute;
-    left: 14%;
-    top: 12%;
-    width: 32%;
-    height: 24%;
-    border-radius: 2px;
-    background: var(--cell-line);
-  }
-  .m-page span.sel {
-    left: 54%;
-    background: transparent;
-    outline: 1.5px solid var(--accent);
-  }
-  .m-dock {
-    width: 34%;
+
+  /* ---- Tree ---- */
+  nav {
+    width: 220px;
+    flex: none;
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 6px 5px;
-    background: var(--bg-panel);
-    border-left: 1px solid var(--border);
+    background: var(--bg-chrome);
+    border-right: 1px solid var(--border);
   }
-  .m-dock b {
-    height: 4px;
-    width: 80%;
-    border-radius: 2px;
-    background: var(--text);
-  }
-  .m-dock b.dim {
-    width: 60%;
-    background: var(--text-dim);
-  }
-  .m-slider {
-    margin-top: auto;
-    height: 3px;
-    border-radius: 2px;
-    background: linear-gradient(to right, var(--accent) 55%, var(--slider-track) 55%);
-  }
-
-  .segmented {
-    display: inline-flex;
-    border: 1px solid var(--border);
-    border-radius: 5px;
-    overflow: hidden;
-  }
-  .segmented button {
-    padding: 5px 12px;
-    border: 0;
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 8px;
+    padding: 0 6px;
+    height: 26px;
     background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text-faint);
+  }
+  .search:focus-within {
+    border-color: var(--accent);
+  }
+  .search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+  }
+  .clear {
+    display: flex;
+    padding: 2px;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--text-dim);
     cursor: pointer;
   }
-  .segmented button + button {
-    border-left: 1px solid var(--border);
+  .clear:hover {
+    background: var(--bg-hover);
   }
-  .segmented button.active {
+  .tree {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 0 8px;
+  }
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 24px;
+    padding-right: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    outline: none;
+  }
+  .item:hover {
+    background: var(--bg-hover);
+  }
+  .item.selected {
+    background: var(--accent-soft);
+  }
+  .tree:focus-within .item.selected {
     background: var(--accent);
     color: var(--accent-text);
   }
-  .hint {
-    font-size: 11px;
-    line-height: 1.5;
+  .item.group .name {
+    font-weight: 600;
   }
-  .row {
+  .twisty {
     display: flex;
     align-items: center;
-    gap: 16px;
-    padding-bottom: 4px;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    flex: none;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    opacity: 0.75;
+    cursor: pointer;
   }
-  .row .hint {
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  mark {
+    background: color-mix(in srgb, var(--warning) 45%, transparent);
+    color: inherit;
+    border-radius: 2px;
+  }
+  .empty {
+    margin: 8px 14px;
+    font-size: 11px;
+  }
+
+  /* ---- Page ---- */
+  main {
     flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
   }
-  .row.theme-actions {
+  .crumbs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 18px 8px;
+    color: var(--text-faint);
+    border-bottom: 1px solid var(--border);
+  }
+  .crumb {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+  }
+  .crumb:hover {
+    color: var(--text);
+    text-decoration: underline;
+  }
+  .crumb.here {
+    color: var(--text);
+    font-weight: 600;
+    cursor: default;
+  }
+  .page {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 18px 16px;
+  }
+  .links {
+    display: flex;
+    flex-direction: column;
     gap: 8px;
-    padding: 4px 0 8px;
+  }
+  .link {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-input);
+    text-align: left;
+    cursor: pointer;
+  }
+  .link:hover {
+    border-color: var(--border-strong);
+  }
+  .link-title {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .link .muted {
+    font-size: 11px;
   }
 </style>

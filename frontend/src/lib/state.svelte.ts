@@ -35,6 +35,9 @@ interface Prefs {
   debugHeight: number
   /** Levels and sources hidden in the Debug Console (e.g. "debug", "wails"). */
   debugHide: string[]
+  /** Settings: the page last shown and the tree groups the user collapsed. */
+  settingsPage: string
+  settingsCollapsed: string[]
 }
 
 /** Where preferences lived before settings.json; read once to migrate. */
@@ -44,6 +47,7 @@ const SAVE_DELAY_MS = 400
 const defaultPrefs: Prefs = {
   theme: 'dark', unit: 'in', dockWidth: 320, layersRatio: 0.28, collapsed: {}, lastExporter: 'pdf', exportValues: {},
   lastPrinter: '', printValues: {}, debugOpen: false, debugHeight: 220, debugHide: [],
+  settingsPage: 'appearance', settingsCollapsed: [],
 }
 
 /** Panel sizes and collapsed sections, restored by Settings › Reset Panel Layout. */

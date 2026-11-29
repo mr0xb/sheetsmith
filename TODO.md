@@ -77,6 +77,9 @@ real-world checks they still need are listed under Next up.
       127.0.0.1 + bearer token, 27 tools for reading, editing, saving and exporting the open sheet;
       the window refreshes live. Still to try with a real client (Claude Code / Desktop) and in the
       native window (copy buttons use `navigator.clipboard` in WebKitGTK)
+- [x] **IntelliJ-style Settings window** (`mr0xb/settings-tree`, on top of mcp-server): searchable
+      page tree (keyboard: arrows, Home/End, type to search), breadcrumb, group pages with links,
+      last page and collapsed groups remembered
 
 ## Next up
 

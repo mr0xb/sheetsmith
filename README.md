@@ -12,9 +12,11 @@ print-ready PDF with optional cut lines.
 ![Sheetsmith 3](assets/sheetsmith_3.png)
 
 Go + [Wails v2](https://wails.io) backend, Svelte 5 frontend. Frameless window
-with a custom title bar and a Settings window (Ctrl+,) with color themes:
-System, Dark, Light, Nord, Dracula and Challenger Deep built in, plus any you
-add as JSON files (see Themes below).
+with a custom title bar and a Settings window (Ctrl+,) laid out like an IDE's:
+a searchable tree of pages on the left (Appearance & Behavior, Editor,
+Tools), the selected page on the right. Color themes: System, Dark, Light,
+Nord, Dracula and Challenger Deep built in, plus any you add as JSON files
+(see Themes below).
 
 ### Where your data lives
 
@@ -58,7 +60,7 @@ drag files in once in the desktop app).
 
 Each theme is a JSON file in the `themes/` folder of the config directory,
 named `<id>.json` (lowercase letters, digits, `-` and `_`; `system` is taken).
-Settings › Theme › **Open Folder** opens it and **Reload** picks up changes
+Settings › Appearance & Behavior › Appearance › **Open Folder** opens it and **Reload** picks up changes
 without restarting.
 
 ```json
@@ -82,7 +84,7 @@ Delete a built-in's file to restore it on the next start.
 
 Sheetsmith can let AI assistants on your computer work on the open sheet
 through the [Model Context Protocol](https://modelcontextprotocol.io). It is
-off by default: turn it on in Settings › MCP Server. The server listens on
+off by default: turn it on in Settings › Tools › MCP Server. The server listens on
 `http://127.0.0.1:7345/mcp` (the port can be changed) and needs the access
 token shown there. Settings also shows a ready-to-paste command for Claude
 Code and a JSON config for other clients:
@@ -345,6 +347,7 @@ frontend/src/
   lib/state.svelte.ts    global state; mirrors the Go editor's View
   lib/commands.ts        command registry: menus, shortcuts, context menus
   lib/panels.ts          dock panel registry
+  lib/settingsTree.ts    Settings window page tree (pages in components/settings/)
   lib/themes.svelte.ts   loads the themes and installs them as [data-theme] CSS blocks
   lib/debuglog.svelte.ts Debug Console log: UI console, API call traces, backend log
   lib/controls/          Spec kind -> control component (ParamForm renders any []Spec)
@@ -389,7 +392,8 @@ frontend code.
 | **Control kind** (existing: slider, number, length, toggle, select, color, curve, file) | Add a `Kind` in `params.go` + `types.ts`, write a component taking `ControlProps`, add it to `lib/controls/registry.ts`. |
 | **Menu item / shortcut** | `registerCommands({...})` in `lib/commands.ts`, then reference its ID in `menus`. |
 | **Dock panel** | Write a component using `<Panel>`, add it to `lib/panels.ts`. |
-| **Theme** | Users: drop a `<id>.json` into the themes folder (Settings › Theme › Open Folder) and press Reload. Built-in: add the file to `internal/themes/defaults/` and its id to `BuiltinOrder`. A new color token goes in `themes.Tokens` and every built-in file. |
+| **Settings page** | Write a component in `components/settings/`, add a leaf to `SETTINGS_TREE` in `lib/settingsTree.ts` (under an existing group or a new one) with a description and search keywords. |
+| **Theme** | Users: drop a `<id>.json` into the themes folder (Settings › Appearance › Open Folder) and press Reload. Built-in: add the file to `internal/themes/defaults/` and its id to `BuiltinOrder`. A new color token goes in `themes.Tokens` and every built-in file. |
 
 Example: a complete "Sepia" adjustment.
 
