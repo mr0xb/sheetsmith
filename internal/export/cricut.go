@@ -1,17 +1,18 @@
 package export
 
 import (
-	"fmt"
 	"math"
 
 	"sheetsmith/internal/layout"
-	"sheetsmith/internal/params"
 )
 
-// Cricut Print Then Cut. Design Space prints the image itself, with its
-// own registration marks around it, so Sheetsmith draws no marks; it only
-// checks that each page's stickers fit inside the largest image Design
-// Space will print and cut on that paper.
+// Cricut Print Then Cut. A Cricut only cuts sheets that Cricut Design Space
+// printed itself, with its own registration marks, so Sheetsmith can't print
+// for it. Instead the Cricut exporter (cricut_export.go) writes a PNG that
+// Design Space uploads as a Print Then Cut image: Design Space cuts along the
+// edge of its opaque pixels, so each sticker is made opaque exactly inside
+// its cut line. This file holds the paper sizes and the largest image Design
+// Space will print and cut on each.
 //
 // Limits for Explore, Maker and Venture machines in current Design Space
 // (since the 2023 7.x update that moved the marks closer to the edge), as
@@ -109,32 +110,3 @@ func CricutGuideArea(pageW, pageH float64, rects []layout.Rect, w, h float64) (a
 	area.Y = math.Max(0, math.Min(area.Y, pageH-h))
 	return area, fits
 }
-
-// cricutWarn warns when a page's stickers don't fit the Print Then Cut area.
-func cricutWarn(job Job, page Page, v params.Values) {
-	legacy := v.String("cricutArea", "current") == CricutLegacyKey
-	p, ok := CricutArea(job.PageW, job.PageH, legacy)
-	if !ok {
-		papers := "Letter, A4, Legal, Tabloid or A3"
-		if legacy {
-			papers = "Letter or A4"
-		}
-		job.warn(fmt.Sprintf("Cricut Print Then Cut needs %s paper; this page is %s × %s in.", papers, inches(job.PageW), inches(job.PageH)))
-		return
-	}
-	rects := make([]layout.Rect, len(page.Items))
-	for i, it := range page.Items {
-		rects[i] = it.Cell.Rect.Grow(it.Cell.Bleed)
-	}
-	if c, _, fits := CricutFit(rects, p.MaxW, p.MaxH); !fits {
-		job.warn(fmt.Sprintf("The stickers span %s × %s in, larger than Cricut's %s × %s in Print Then Cut area on %s. Design Space will shrink the image; move the stickers closer together or use fewer per page.",
-			inches(c.W), inches(c.H), inches(p.MaxW), inches(p.MaxH), p.Name))
-	}
-}
-
-// inches formats points as inches with up to two decimals.
-func inches(pt float64) string { return trimNum(fmt.Sprintf("%.2f", pt/inch)) }
-
-// cricutExporters offer the Cricut option: the images and the SVG (with
-// artwork) that Design Space can upload. Not PDF or DXF, and so not Print.
-var cricutExporters = map[string]bool{"png": true, "jpeg": true, "svg": true}

@@ -1,11 +1,9 @@
 package export
 
 import (
-	"strings"
 	"testing"
 
 	"sheetsmith/internal/layout"
-	"sheetsmith/internal/params"
 )
 
 func TestCricutArea(t *testing.T) {
@@ -85,67 +83,6 @@ func TestCricutFit(t *testing.T) {
 	c, a, fits = CricutFit([]layout.Rect{r(500, 600, 50, 80)}, w, h)
 	if !fits || !near(a.X+a.W/2, 525) || !near(a.Y+a.H/2, 640) {
 		t.Fatalf("content %+v area %+v", c, a)
-	}
-}
-
-func TestCricutWarning(t *testing.T) {
-	ex, _ := Get("png")
-	run := func(pw, ph float64, cells []layout.Cell, extra params.Values) []string {
-		var warns []string
-		pg := Page{Cells: cells}
-		for _, c := range cells {
-			pg.Items = append(pg.Items, Item{Cell: c})
-		}
-		job := Job{PageW: pw, PageH: ph, Pages: []Page{pg}, Warn: func(m string) { warns = append(warns, m) }}
-		v := params.Values{"marks": "cricut"}
-		for k, x := range extra {
-			v[k] = x
-		}
-		if marks := Marks(job, pg, params.Normalize(Specs(ex), v)); len(marks) != 0 {
-			t.Fatal("Cricut draws no marks")
-		}
-		return warns
-	}
-	cell := func(x, y, w, h, bleed float64) layout.Cell {
-		return layout.Cell{Rect: layout.Rect{X: x, Y: y, W: w, H: h}, Bleed: bleed}
-	}
-	// A 7 × 9 in block on Letter fits the current area...
-	inside := []layout.Cell{cell(54, 54, 252, 324, 0), cell(306, 54, 252, 324, 0), cell(54, 378, 504, 324, 0)}
-	if w := run(612, 792, inside, nil); len(w) != 0 {
-		t.Fatalf("unexpected warning %v", w)
-	}
-	// ...but not the older 6.75 × 9.25 in one.
-	if w := run(612, 792, inside, params.Values{"cricutArea": "legacy"}); len(w) != 1 || !strings.Contains(w[0], "6.75 × 9.25 in") {
-		t.Fatalf("legacy: %v", w)
-	}
-	// Bleed counts: 7.4 in of cut lines plus 0.1 in of bleed on each side is too wide.
-	bled := []layout.Cell{cell(39.6, 54, 532.8, 300, 7.2)}
-	if w := run(612, 792, bled, nil); len(w) != 1 || !strings.Contains(w[0], "7.6 × 4.37 in") || !strings.Contains(w[0], "7.44 × 9.94 in") {
-		t.Fatalf("bleed: %v", w)
-	}
-	// Unsupported paper is reported.
-	if w := run(288, 432, []layout.Cell{cell(10, 10, 50, 50, 0)}, nil); len(w) != 1 || !strings.Contains(w[0], "4 × 6 in") {
-		t.Fatalf("4×6: %v", w)
-	}
-}
-
-func TestCricutOptionOnlyForDesignSpaceFormats(t *testing.T) {
-	for id, want := range map[string]bool{"png": true, "jpeg": true, "svg": true, "pdf": false, "dxf": false} {
-		ex, ok := Get(id)
-		if !ok {
-			t.Fatalf("no exporter %s", id)
-		}
-		has := false
-		for _, s := range Specs(ex) {
-			if s.Key == "marks" {
-				for _, o := range s.Options {
-					has = has || o.Value == "cricut"
-				}
-			}
-		}
-		if has != want {
-			t.Errorf("%s: Cricut option = %v", id, has)
-		}
 	}
 }
 

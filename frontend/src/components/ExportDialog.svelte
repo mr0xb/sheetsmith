@@ -1,7 +1,7 @@
 <!-- Export dialog. Exporters and their options come from Go. Printing has its own dialog (PrintDialog). -->
 <script lang="ts">
   import { api } from '../lib/api'
-  import { cricutProblem } from '../lib/cricut.svelte'
+  import { CRICUT_EXPORTER, cricutProblem } from '../lib/cricut.svelte'
   import ParamForm from '../lib/controls/ParamForm.svelte'
   import { app } from '../lib/state.svelte'
   import type { Values } from '../lib/types'
@@ -16,6 +16,8 @@
     ...(app.prefs.exportValues[ex?.id ?? ''] ?? {}),
   })
   let working = $state(false)
+  /** Set after an export that has next steps (Cricut), shown instead of closing. */
+  let done = $state<{ paths: string[]; notes: string[] } | null>(null)
   let placed = $derived(app.view?.stickers.filter((s) => s.onSheet).length ?? 0)
 
   function set(v: Values) {
@@ -35,7 +37,9 @@
       const res = await api.export(ex.id, $state.snapshot(values))
       for (const w of res.warnings ?? []) app.toast(w, 'error')
       const paths = res.paths ?? []
-      if (paths.length) {
+      if (paths.length && res.notes?.length) {
+        done = { paths, notes: res.notes }
+      } else if (paths.length) {
         const name = paths[0].split(/[\\/]/).pop()
         const msg = paths.length > 1 ? `Exported ${paths.length} files (${name}, …)` : `Exported ${name}`
         app.toast(msg, 'success', { label: 'Show', run: () => api.showInFolder(paths[0]) })
@@ -63,6 +67,17 @@
       <span>Export</span>
       <button class="btn ghost icon" onclick={close} aria-label="Close"><Icon name="x" size={15} /></button>
     </header>
+    {#if done}
+      <div class="next">
+        <p class="saved">
+          <Icon name="circle-check" size={15} />
+          Saved {done.paths.length > 1 ? `${done.paths.length} files` : done.paths[0].split(/[\\/]/).pop()}. Next:
+        </p>
+        <ol>
+          {#each done.notes as n, i (i)}<li>{n}</li>{/each}
+        </ol>
+      </div>
+    {:else}
     <div class="content">
       <div class="formats">
         {#each exporters as e (e.id)}
@@ -73,8 +88,15 @@
       </div>
       <div class="options">
         {#if ex}<ParamForm specs={ex.params} {values} onchange={set} />{/if}
-        {#if values.marks === 'cricut' && cricutProblem()}
-          <p class="cricut"><Icon name="alert" size={13} />{cricutProblem()}</p>
+        {#if ex?.id === CRICUT_EXPORTER}
+          <p class="about">
+            A Cricut only cuts sheets that Cricut Design Space prints itself, with its own marks. This saves a PNG to
+            upload there as a Print Then Cut image: each sticker is cut along its outline (its die-cut line or cell
+            shape), and Design Space adds the bleed. You'll get the exact size to set after exporting.
+          </p>
+          {#if cricutProblem()}
+            <p class="cricut"><Icon name="alert" size={13} />{cricutProblem()}</p>
+          {/if}
         {/if}
         <LowResNotice />
         <p class="muted note">
@@ -84,15 +106,22 @@
         </p>
       </div>
     </div>
+    {/if}
     {#if working && app.progress}
       <div class="progress"><div style="width:{(app.progress.done / app.progress.total) * 100}%"></div></div>
     {/if}
     <footer>
-      <button class="btn" onclick={close} disabled={working}>Cancel</button>
-      <span class="spacer"></span>
-      <button class="btn primary" onclick={run} disabled={working || !placed}>
-        {#if working}<Icon name="loader" size={14} class="spin" />{:else}<Icon name="download" size={14} />{/if}Export…
-      </button>
+      {#if done}
+        <button class="btn" onclick={() => api.showInFolder(done!.paths[0])}><Icon name="open" size={14} />Show in Folder</button>
+        <span class="spacer"></span>
+        <button class="btn primary" onclick={close}>Done</button>
+      {:else}
+        <button class="btn" onclick={close} disabled={working}>Cancel</button>
+        <span class="spacer"></span>
+        <button class="btn primary" onclick={run} disabled={working || !placed}>
+          {#if working}<Icon name="loader" size={14} class="spin" />{:else}<Icon name="download" size={14} />{/if}Export…
+        </button>
+      {/if}
     </footer>
   </div>
 </div>
@@ -193,6 +222,41 @@
   .cricut :global(svg) {
     flex: none;
     margin-top: 2px;
+  }
+  .about {
+    margin: 12px 0 0;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--bg-input);
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--text-dim);
+  }
+  .next {
+    padding: 14px 18px 6px;
+    overflow-y: auto;
+    line-height: 1.5;
+  }
+  .saved {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 8px;
+    font-weight: 600;
+  }
+  .saved :global(svg) {
+    color: var(--success);
+    flex: none;
+  }
+  .next ol {
+    margin: 0;
+    padding-left: 20px;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .next li {
+    margin-bottom: 8px;
   }
   .progress {
     height: 3px;

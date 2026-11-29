@@ -80,6 +80,10 @@ real-world checks they still need are listed under Next up.
 - [x] **IntelliJ-style Settings window** (`mr0xb/settings-tree`, on top of mcp-server): searchable
       page tree (keyboard: arrows, Home/End, type to search), breadcrumb, group pages with links,
       last page and collapsed groups remembered
+- [x] **Cricut Print Then Cut export** (`mr0xb/cricut-print-then-cut`, on top of settings-tree):
+      its own format (PNG per page masked to each sticker's cut line, cropped, no bleed),
+      Design Space steps with the exact size, gap/area warnings, File › Export for Cricut…
+      and a pointer in the Print dialog; the Cricut "marks" option on PNG/JPEG/SVG is gone
 
 ## Next up
 
@@ -121,8 +125,10 @@ real-world checks they still need are listed under Next up.
       and a die-cut SVG/DXF in Cricut Design Space and Silhouette Studio.
 - [ ] **Verify the 2026-11-28 features in the real world**: print the
       alignment test page on each printer and check that the corrected offsets
-      center a sheet; send a Cricut Print Then Cut PNG through Design Space
-      (does it trim transparent margins, and are the area limits right?);
+      center a sheet; send a Cricut Print Then Cut export through Design Space
+      on a real machine: does the upload come in at the reported size, does
+      the traced cut follow the die-cut outlines (and the 1/16 in gap
+      warning match what the blade can do), and are the area limits right?;
       merge a real address CSV onto Avery 5160 sheets; install the .rpm/.deb
       and the Flatpak from the first CI release and try printing and file
       dialogs inside the Flatpak

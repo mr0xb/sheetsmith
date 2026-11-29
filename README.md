@@ -269,6 +269,22 @@ test against another server that serves the same JSON.
   and Inkscape) and **DXF** (mm or inches, for vinyl/laser cutters and CAD). Options for:
   - *Silhouette print & cut* registration marks (Type 1), with a warning if
     stickers sit too close to them.
+  - **Cricut Print Then Cut** (its own format, also File › Export for
+    Cricut… and a button in the Print dialog). A Cricut only cuts sheets
+    that Cricut Design Space prints itself, with its own marks, so Sheetsmith
+    can't print for one; it saves a PNG per page for Design Space to print
+    and cut instead. Design Space cuts along the edge of an uploaded image's
+    opaque pixels, so each sticker is made opaque exactly inside its cut line
+    (its die-cut outline or cell shape), with any transparent parts inside
+    filled with the paper color: one clean cut per sticker, none around
+    letters or holes. Sheetsmith's bleed is left out (Design Space's *Add
+    Bleed* does it), and the image is cropped to the stickers. After
+    exporting, the dialog lists the steps in Design Space, including the
+    exact size to set, since Design Space doesn't always read the image's
+    resolution. It warns when the stickers exceed Design Space's Print Then
+    Cut area for the paper (current or older limits) or sit closer than 1/16
+    in to each other, and the canvas outlines the area while this format is
+    chosen.
   - *Crop marks* for a paper trimmer.
   - A printer *alignment offset* to correct off-center printing.
 - **Printing**: File › Print (Ctrl+P) sends the sheet straight to a printer

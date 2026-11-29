@@ -725,14 +725,23 @@ func (e *Editor) CutPreview(ctx context.Context, id string) (string, error) {
 type ExportResult struct {
 	Paths    []string `json:"paths"`
 	Warnings []string `json:"warnings"`
+	// Notes say what to do next with the files (e.g. the size to give a
+	// Cricut Print Then Cut image in Design Space).
+	Notes []string `json:"notes,omitempty"`
+}
+
+// ExportReport is what an export has to tell the user besides the files.
+type ExportReport struct {
+	Warnings []string
+	Notes    []string
 }
 
 // Export renders every page at print quality with the given exporter.
 // open creates the file for a page (multi-page exporters ask for page 0 only).
-func (e *Editor) Export(ctx context.Context, exporterID string, v params.Values, open export.Output, progress func(done, total int)) ([]string, error) {
+func (e *Editor) Export(ctx context.Context, exporterID string, v params.Values, open export.Output, progress func(done, total int)) (ExportReport, error) {
 	ex, ok := export.Get(exporterID)
 	if !ok {
-		return nil, fmt.Errorf("unknown exporter %q", exporterID)
+		return ExportReport{}, fmt.Errorf("unknown exporter %q", exporterID)
 	}
 	v = params.Normalize(export.Specs(ex), v)
 
@@ -742,14 +751,14 @@ func (e *Editor) Export(ctx context.Context, exporterID string, v params.Values,
 	e.mu.Unlock()
 
 	pw, ph := doc.Page.Size()
-	var warnings []string
+	var rep ExportReport
 	seen := map[string]bool{}
 	job := export.Job{PageW: pw, PageH: ph, Progress: progress, Warn: func(msg string) {
 		if !seen[msg] {
 			seen[msg] = true
-			warnings = append(warnings, msg)
+			rep.Warnings = append(rep.Warnings, msg)
 		}
-	}}
+	}, Note: func(msg string) { rep.Notes = append(rep.Notes, msg) }}
 	if bg, err := params.ParseHexColor(doc.Page.Background); err == nil {
 		job.Background = &bg
 	}
@@ -776,7 +785,7 @@ func (e *Editor) Export(ctx context.Context, exporterID string, v params.Values,
 	for _, s := range placed {
 		s := s
 		cell := arr.Cells[s.Cell]
-		item := export.Item{Cell: cell, Render: func(ctx context.Context, pxPerPt float64) (*imageNRGBA, error) {
+		item := export.Item{Name: s.Name, Cell: cell, Render: func(ctx context.Context, pxPerPt float64) (*imageNRGBA, error) {
 			src, err := e.sources.wait(ctx, s.Source)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", s.Name, err)
@@ -813,14 +822,12 @@ func (e *Editor) Export(ctx context.Context, exporterID string, v params.Values,
 		job.Pages[cell.Page].Items = append(job.Pages[cell.Page].Items, item)
 	}
 	if len(placed) == 0 {
-		return nil, errors.New("the sheet is empty; import some images first")
+		return rep, errors.New("the sheet is empty; import some images first")
 	}
 	// Drop trailing pages with nothing on them.
 	for len(job.Pages) > 1 && len(job.Pages[len(job.Pages)-1].Items) == 0 {
 		job.Pages = job.Pages[:len(job.Pages)-1]
 	}
-	if err := ex.Export(ctx, job, v, open); err != nil {
-		return warnings, err
-	}
-	return warnings, nil
+	err := ex.Export(ctx, job, v, open)
+	return rep, err
 }

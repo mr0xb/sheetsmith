@@ -826,9 +826,9 @@ func (a *App) mcpTools() []mcp.Tool {
 		},
 		{
 			Name: "export_sheet", Title: "Export",
-			Description: "Exports the sheet for printing or cutting: \"pdf\" (all pages in one file, with cut lines and marks), \"png\"/\"jpeg\" (one file per page: name-1.png, name-2.png...), \"svg\"/\"dxf\" cut files. Options are in get_capabilities section \"exporters\".",
+			Description: "Exports the sheet for printing or cutting: \"pdf\" (all pages in one file, with cut lines and marks), \"png\"/\"jpeg\" (one file per page: name-1.png, name-2.png...), \"cricut\" (PNGs for Cricut Design Space's Print Then Cut; the result's notes give the size to set there), \"svg\"/\"dxf\" cut files. Options are in get_capabilities section \"exporters\".",
 			InputSchema: object(props{
-				"exporter":  str("Exporter id: pdf, png, jpeg, svg or dxf."),
+				"exporter":  str("Exporter id: pdf, png, jpeg, cricut, svg or dxf."),
 				"path":      str("Absolute output path; the extension is added if missing."),
 				"options":   values("Exporter options, e.g. {\"dpi\":\"300\"}."),
 				"overwrite": boolean("Replace existing files."),

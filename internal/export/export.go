@@ -29,6 +29,8 @@ type Info struct {
 // Item is one sticker. Render produces its pixels at the requested
 // resolution: the cut rect grown by the cell's bleed.
 type Item struct {
+	// Name is the sticker's name, for messages.
+	Name   string
 	Cell   layout.Cell
 	Render func(ctx context.Context, pxPerPt float64) (*image.NRGBA, error)
 	// CutPath, if set, returns the sticker's own cut line (die-cut contour)
@@ -65,6 +67,9 @@ type Job struct {
 	Pages        []Page
 	Progress     func(done, total int) // optional
 	Warn         func(msg string)      // optional: non-fatal problems to show the user
+	// Note, optional, passes on what the user should do next with the
+	// files (e.g. the size to give an image in Cricut Design Space).
+	Note func(msg string)
 }
 
 func (j Job) totalItems() int {
@@ -78,6 +83,12 @@ func (j Job) totalItems() int {
 func (j Job) warn(msg string) {
 	if j.Warn != nil {
 		j.Warn(msg)
+	}
+}
+
+func (j Job) note(msg string) {
+	if j.Note != nil {
+		j.Note(msg)
 	}
 }
 
@@ -132,25 +143,21 @@ func pxPerPt(v params.Values) float64 {
 
 const mm = 72.0 / 25.4
 
+// commonSpecs are the options every exporter gets, except Cricut Print Then
+// Cut: Design Space prints that image itself, with its own marks.
 func commonSpecs(exporterID string) []params.Spec {
-	marks := []params.Option{
-		params.Opt("none", "None"),
-		params.Opt("crop", "Crop marks (for a paper trimmer)"),
-		params.Opt("silhouette", "Silhouette print & cut (Type 1)"),
-	}
-	if cricutExporters[exporterID] {
-		marks = append(marks, params.Opt("cricut", "Cricut Print Then Cut (no marks, checks the size)"))
+	if exporterID == CricutExporterID {
+		return nil
 	}
 	return []params.Spec{
-		params.Select("marks", "Marks", "none", marks...).WithGroup("Marks").
-			WithHelp("Cricut Design Space adds its own marks: choose Cricut Print Then Cut to check the stickers fit its printable area."),
+		params.Select("marks", "Marks", "none",
+			params.Opt("none", "None"),
+			params.Opt("crop", "Crop marks (for a paper trimmer)"),
+			params.Opt("silhouette", "Silhouette print & cut (Type 1)"),
+		).WithGroup("Marks").
+			WithHelp("For a Cricut, use the Cricut Print Then Cut format instead: Design Space prints its own marks."),
 		params.Length("markInset", "Mark inset", 3*mm, 30*mm, 10*mm).WithGroup("Marks").ShownWhen("marks", "silhouette").
 			WithHelp("Must match the inset set in Silhouette Studio's Registration Marks panel"),
-		params.Select("cricutArea", "Print Then Cut area", "current",
-			params.Opt("current", "Current Design Space (7.44 × 9.94 in on Letter)"),
-			params.Opt(CricutLegacyKey, "Older Design Space (6.75 × 9.25 in)"),
-		).WithGroup("Marks").ShownWhen("marks", "cricut").
-			WithHelp("Design Space's limit depends on its version, the paper and the machine: pick the smaller area if Design Space resizes your sheet"),
 		params.Length("offsetX", "Shift right", -36, 36, 0).WithGroup("Printer alignment").
 			WithHelp("If your printer prints off-center, print a test page, measure, and correct here"),
 		params.Length("offsetY", "Shift down", -36, 36, 0).WithGroup("Printer alignment"),

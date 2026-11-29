@@ -142,12 +142,14 @@ func TestMarksWarning(t *testing.T) {
 	e := New(nil)
 	e.Import(manyPNGs(t, 2), -1)
 	// Default margins (0.25 in) put stickers inside the Silhouette clear zone.
-	warn, err := e.Export(context.Background(), "pdf", params.Values{"dpi": "150", "marks": "silhouette"}, (&memOutput{}).open, nil)
+	rep, err := e.Export(context.Background(), "pdf", params.Values{"dpi": "150", "marks": "silhouette"}, (&memOutput{}).open, nil)
+	warn := rep.Warnings
 	if err != nil || len(warn) == 0 || !strings.Contains(warn[0], "registration mark") {
 		t.Fatalf("expected a registration mark warning, got %v %v", warn, err)
 	}
 	e.SetLayout(document.LayoutConfig{Type: "grid", Values: params.Values{"marginX": 72.0, "marginY": 72.0}}, Change{})
-	warn, _ = e.Export(context.Background(), "pdf", params.Values{"dpi": "150", "marks": "silhouette"}, (&memOutput{}).open, nil)
+	rep, _ = e.Export(context.Background(), "pdf", params.Values{"dpi": "150", "marks": "silhouette"}, (&memOutput{}).open, nil)
+	warn = rep.Warnings
 	if len(warn) != 0 {
 		t.Fatalf("1 in margins should be clear, got %v", warn)
 	}

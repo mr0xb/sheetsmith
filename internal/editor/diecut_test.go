@@ -87,3 +87,43 @@ func TestDieCutExports(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// Cricut Print Then Cut: the die-cut sticker's PNG is transparent outside
+// its traced outline (where the cell is still white artwork) and the export
+// says what size to set in Design Space.
+func TestDieCutCricutExport(t *testing.T) {
+	e := New(nil)
+	res := e.Import([]string{blobOnWhite(t)}, -1)
+	id := res.Added[0]
+	rb, _ := adjust.NewInstance("remove-background")
+	e.SetAdjustments(id, []adjust.Instance{rb}, Change{})
+	e.SetTransform(id, params.Values{"dieCut": true, "dieCutWidth": 8.0, "fit": "contain"}, Change{})
+	waitAll(t, e)
+
+	out := &memOutput{}
+	rep, err := e.Export(context.Background(), "cricut", params.Values{"dpi": "150"}, out.open, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.Notes) == 0 || !strings.Contains(strings.Join(rep.Notes, " "), "Print Then Cut image") {
+		t.Fatalf("notes: %v", rep.Notes)
+	}
+	img, err := png.Decode(out.pages[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := img.Bounds()
+	// Cropped to the die-cut outline: a star inside a square-ish image with
+	// transparent corners and an opaque middle.
+	if _, _, _, a := img.At(b.Min.X+1, b.Min.Y+1).RGBA(); a != 0 {
+		t.Errorf("corner alpha %d, want transparent", a)
+	}
+	if _, _, _, a := img.At(b.Dx()/2, b.Dy()/2).RGBA(); a != 0xffff {
+		t.Errorf("middle alpha %d, want opaque", a)
+	}
+	v := e.State()
+	cell := v.Cells[v.Stickers[0].Cell].Rect
+	if float64(b.Dx()) > cell.W*150/72+1 || float64(b.Dy()) > cell.H*150/72+1 {
+		t.Errorf("image %v larger than the cell %v", b, cell)
+	}
+}
