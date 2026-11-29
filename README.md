@@ -12,8 +12,9 @@ print-ready PDF with optional cut lines.
 ![Sheetsmith 3](assets/sheetsmith_3.png)
 
 Go + [Wails v2](https://wails.io) backend, Svelte 5 frontend. Frameless window
-with a custom title bar and a Settings window (Ctrl+,) with six themes: System,
-Dark, Light, Nord, Dracula and Challenger Deep.
+with a custom title bar and a Settings window (Ctrl+,) with color themes:
+System, Dark, Light, Nord, Dracula and Challenger Deep built in, plus any you
+add as JSON files (see Themes below).
 
 ### Where your data lives
 
@@ -25,6 +26,7 @@ on Windows (`SHEETSMITH_CONFIG_DIR` overrides it):
 | --- | --- |
 | `settings.json` | Theme, units, panel layout, last exporter/printer and their options. Safe to edit by hand while the app is closed; if it can't be read it is renamed to `settings.json.bad` and defaults are used. |
 | `printers.json` | Print options for each printer, including its alignment offsets. Before it exists, the print options in `settings.json` (`printValues`) are the starting point for every printer. |
+| `themes/` | Color themes, one `<id>.json` each (see Themes below). The built-in ones are written here when missing; edits to them are kept. |
 | `recent.json` | File › Open Recent: the last 10 projects opened or saved. |
 | `presets.json`, `templates.json` | Saved adjustment presets and label templates. |
 | `autosave/` | A copy of the open sheet while it has unsaved changes (see Autosave below). Removed when you save, discard the changes or quit normally. |
@@ -50,6 +52,30 @@ drag files in once in the desktop app).
 `make packages` builds the `.rpm` and `.deb` into `build/bin/` (with
 [nfpm](https://nfpm.goreleaser.com) via `go run`), and `make flatpak` builds
 `build/bin/sheetsmith.flatpak` (needs `flatpak-builder`).
+
+### Themes
+
+Each theme is a JSON file in the `themes/` folder of the config directory,
+named `<id>.json` (lowercase letters, digits, `-` and `_`; `system` is taken).
+Settings › Theme › **Open Folder** opens it and **Reload** picks up changes
+without restarting.
+
+```json
+{
+  "name": "Gruvbox",
+  "note": "shown under the name",
+  "colorScheme": "dark",
+  "colors": { "bg-app": "#282828", "text": "#ebdbb2", "accent": "#d79921" }
+}
+```
+
+Each color sets the CSS variable `--<key>`; the full list of keys is in any
+built-in file (e.g. `dark.json`). Colors left out come from the built-in Dark
+or Light theme, matching `colorScheme`, so a theme can change just a few.
+Values are CSS colors or shadows; `;`, braces, quotes and `url()` aren't
+allowed. A file that can't be used is skipped (a bad edit to a built-in falls
+back to the built-in copy), and the reason is shown in the Debug Console.
+Delete a built-in's file to restore it on the next start.
 
 ### Installing on Linux
 
@@ -274,6 +300,7 @@ internal/
   editor/                app core: state, undo history, pages, sources, previews, export
   presets/               saved adjustment stacks
   userdata/              per-user JSON storage (~/.config/sheetsmith): settings, presets, templates
+  themes/                color themes: built-in JSON (embedded) written to the themes folder, loaded and checked
   printing/              direct printing through CUPS (lpstat, lp)
   applog/                in-memory backend log for the Debug Console (also echoed to stderr)
   updates/               manual update check: GitHub latest release, semver comparison
@@ -282,7 +309,7 @@ frontend/src/
   lib/state.svelte.ts    global state; mirrors the Go editor's View
   lib/commands.ts        command registry: menus, shortcuts, context menus
   lib/panels.ts          dock panel registry
-  lib/themes.ts          theme list (tokens live in app.css)
+  lib/themes.svelte.ts   loads the themes and installs them as [data-theme] CSS blocks
   lib/debuglog.svelte.ts Debug Console log: UI console, API call traces, backend log
   lib/controls/          Spec kind -> control component (ParamForm renders any []Spec)
   components/            title bar, toolbar, canvas, dock, dialogs
@@ -326,7 +353,7 @@ frontend code.
 | **Control kind** (existing: slider, number, length, toggle, select, color, curve, file) | Add a `Kind` in `params.go` + `types.ts`, write a component taking `ControlProps`, add it to `lib/controls/registry.ts`. |
 | **Menu item / shortcut** | `registerCommands({...})` in `lib/commands.ts`, then reference its ID in `menus`. |
 | **Dock panel** | Write a component using `<Panel>`, add it to `lib/panels.ts`. |
-| **Theme** | Add a `[data-theme='name']` block in `src/app.css` (every token the other themes define) and an entry in `lib/themes.ts`. Settings previews it automatically. |
+| **Theme** | Users: drop a `<id>.json` into the themes folder (Settings › Theme › Open Folder) and press Reload. Built-in: add the file to `internal/themes/defaults/` and its id to `BuiltinOrder`. A new color token goes in `themes.Tokens` and every built-in file. |
 
 Example: a complete "Sepia" adjustment.
 

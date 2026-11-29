@@ -104,6 +104,9 @@ export const api = {
   /** UI preferences from settings.json in the config directory; null before the first save. */
   loadSettings: () => call<Record<string, unknown> | null>('LoadSettings'),
   saveSettings: (s: object) => call<void>('SaveSettings', s),
+  /** Color themes from the themes folder (app_themes.go). */
+  themes: () => call<{ themes: import('./themes.svelte').ThemeInfo[]; problems: string[]; dir: string }>('Themes'),
+  openThemesFolder: () => call<void>('OpenThemesFolder'),
   /** Recent backend log entries (the Debug Console's backlog). */
   logs: () => call<any[]>('Logs'),
 

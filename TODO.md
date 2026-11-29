@@ -10,8 +10,9 @@ Done and tested (Go unit tests in 8 packages, frontend type check, and
 browser walkthroughs; the UI was also checked in WebKitGTK):
 
 - **App shell**: Wails v2 + Svelte 5, frameless window with a custom title
-  bar, Settings window (Ctrl+,) with six themes (System, Dark, Light, Nord,
-  Dracula, Challenger Deep), units and panel reset, resizable dock with an elastic split
+  bar, Settings window (Ctrl+,) with themes loaded from JSON files in
+  `~/.config/sheetsmith/themes` (Dark, Light, Nord, Dracula, Challenger Deep
+  built in, plus System and user themes), units and panel reset, resizable dock with an elastic split
   between the panels and the Stickers list, command registry with menus and
   shortcuts, About window (logo, version, build, GitHub link, credits),
   Debug Console docked at the bottom (Ctrl+J; UI, API and Go logs).

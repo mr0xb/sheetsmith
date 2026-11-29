@@ -1,8 +1,9 @@
 <!-- Edit › Settings: appearance and other preferences. Changes apply
      immediately and are saved with the rest of the preferences. -->
 <script lang="ts">
+  import { api } from '../lib/api'
   import { app, defaultLayoutPrefs } from '../lib/state.svelte'
-  import { THEMES } from '../lib/themes'
+  import { SYSTEM_THEME, themes } from '../lib/themes.svelte'
   import { UNITS } from '../lib/units'
   import Icon from './Icon.svelte'
 
@@ -11,6 +12,19 @@
   function resetLayout() {
     Object.assign(app.prefs, structuredClone(defaultLayoutPrefs))
     app.toast('Panel layout reset', 'info')
+  }
+
+  const choices = $derived([
+    { id: SYSTEM_THEME, name: 'System', note: 'Dark or Light, following your desktop' },
+    ...themes.list,
+  ])
+
+  async function openThemesFolder() {
+    try {
+      await api.openThemesFolder()
+    } catch (e) {
+      app.error(e)
+    }
   }
 
   const close = () => (app.settingsOpen = false)
@@ -39,7 +53,7 @@
       <section>
         <h2>Theme</h2>
         <div class="themes" role="radiogroup" aria-label="Theme">
-          {#each THEMES as t (t.id)}
+          {#each choices as t (t.id)}
             <button
               class="theme"
               class:active={app.prefs.theme === t.id}
@@ -48,7 +62,7 @@
               onclick={() => (app.prefs.theme = t.id)}
             >
               <div class="preview">
-                {#if t.id === 'system'}
+                {#if t.id === SYSTEM_THEME}
                   {@render mini('dark')}
                   <div class="half">{@render mini('light')}</div>
                 {:else}
@@ -56,11 +70,18 @@
                 {/if}
               </div>
               <span class="label">
-                {#if app.prefs.theme === t.id}<Icon name="check" size={13} />{/if}{t.label}
+                {#if app.prefs.theme === t.id}<Icon name="check" size={13} />{/if}{t.name}
               </span>
-              {#if 'note' in t}<span class="note">{t.note}</span>{/if}
+              {#if t.note}<span class="note">{t.note}</span>{/if}
             </button>
           {/each}
+        </div>
+        <div class="row theme-actions">
+          <span class="muted hint" title={themes.dir}>
+            Themes are JSON files in the themes folder. Edit one or add your own, then reload.
+          </span>
+          <button class="btn" onclick={openThemesFolder}><Icon name="open" size={14} />Open Folder</button>
+          <button class="btn" onclick={() => app.loadThemes(true)}><Icon name="rotate-ccw" size={14} />Reload</button>
         </div>
       </section>
 
@@ -319,5 +340,9 @@
   }
   .row .hint {
     flex: 1;
+  }
+  .row.theme-actions {
+    gap: 8px;
+    padding: 4px 0 8px;
   }
 </style>

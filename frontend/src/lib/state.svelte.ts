@@ -6,10 +6,9 @@ import { EventsOn } from '../../wailsjs/runtime/runtime'
 import { api } from './api'
 import { debugLog } from './debuglog.svelte'
 import type { AdjustmentInstance, Capabilities, LayoutConfig, Page, Preset, Sticker, TextLayer, Values, View } from './types'
-import { isTheme, type Theme } from './themes'
+import { themes } from './themes.svelte'
 import { unitById } from './units'
 
-export type { Theme }
 export type Tool = 'select' | 'hand'
 
 export interface Toast {
@@ -20,7 +19,8 @@ export interface Toast {
 }
 
 interface Prefs {
-  theme: Theme
+  /** A theme id from the themes folder, or 'system'. */
+  theme: string
   unit: string
   dockWidth: number
   /** Share of the dock's height given to the Stickers list (0..1). */
@@ -52,7 +52,9 @@ export const defaultLayoutPrefs = { dockWidth: defaultPrefs.dockWidth, layersRat
 /** Fills in defaults for missing keys. Unknown keys are kept (and saved back). */
 function withDefaults(saved: unknown): Prefs {
   const p: Prefs = { ...defaultPrefs, ...(saved && typeof saved === 'object' ? saved : {}) }
-  if (!isTheme(p.theme)) p.theme = defaultPrefs.theme
+  // A theme that isn't installed is kept (its file may come back) and shown
+  // as Dark meanwhile; see themes.resolve.
+  if (typeof p.theme !== 'string' || !p.theme) p.theme = defaultPrefs.theme
   return p
 }
 
@@ -93,9 +95,7 @@ class AppState {
   primary: Sticker | null = $derived(this.view?.stickers.find((s) => s.id === this.primaryId) ?? null)
   selected: Sticker[] = $derived(this.view?.stickers.filter((s) => this.selection.includes(s.id)) ?? [])
   unit = $derived(unitById(this.prefs.unit))
-  resolvedTheme: Exclude<Theme, 'system'> = $derived(
-    this.prefs.theme === 'system' ? (this.systemDark ? 'dark' : 'light') : this.prefs.theme,
-  )
+  resolvedTheme: string = $derived(themes.resolve(this.prefs.theme, this.systemDark))
   title = $derived.by(() => {
     const p = this.view?.filePath
     const name = p ? p.split(/[\\/]/).pop()!.replace(/\.sheetsmith$/, '') : 'Untitled'
@@ -128,6 +128,23 @@ class AppState {
       }
     } catch (e) {
       this.error(e) // e.g. settings.json was invalid and has been set aside
+    }
+  }
+
+  /**
+   * Loads the color themes from the themes folder (Settings › Reload Themes
+   * calls it again). Files with problems are listed in the Debug Console;
+   * a toast points there.
+   */
+  async loadThemes(reload = false) {
+    try {
+      const res = await themes.load()
+      for (const p of res.problems) console.warn(`themes: ${p}`)
+      const n = res.problems.length
+      if (n) this.toast(`${n} theme problem${n === 1 ? '' : 's'} (see the Debug Console, Ctrl+J)`, 'error')
+      else if (reload) this.toast(`Loaded ${res.themes.length} themes`, 'success')
+    } catch (e) {
+      this.error(e)
     }
   }
 
