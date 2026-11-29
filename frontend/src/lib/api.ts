@@ -17,6 +17,16 @@ export function call<T>(method: string, ...args: unknown[]): Promise<T> {
   return debugLog.traceCall(method, args, () => app[method](...args))
 }
 
+export interface MCPStatus {
+  enabled: boolean
+  running: boolean
+  port: number
+  url: string
+  token: string
+  error?: string
+  tools: number
+}
+
 export const api = {
   capabilities: () => call<Capabilities>('Capabilities'),
   about: () => call<AboutInfo>('About'),
@@ -107,6 +117,10 @@ export const api = {
   /** Color themes from the themes folder (app_themes.go). */
   themes: () => call<{ themes: import('./themes.svelte').ThemeInfo[]; problems: string[]; dir: string }>('Themes'),
   openThemesFolder: () => call<void>('OpenThemesFolder'),
+  /** Local MCP server (app_mcp.go). */
+  mcpStatus: () => call<MCPStatus>('MCPStatus'),
+  setMCP: (enabled: boolean, port: number) => call<MCPStatus>('SetMCP', enabled, port),
+  regenerateMCPToken: () => call<MCPStatus>('RegenerateMCPToken'),
   /** Recent backend log entries (the Debug Console's backlog). */
   logs: () => call<any[]>('Logs'),
 

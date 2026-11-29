@@ -69,6 +69,15 @@ real-world checks they still need are listed under Next up.
 - [x] **Auto-pack 90° rotation** (`mr0xb/pack-rotation`)
 - [x] **Autosave and crash recovery** (`mr0xb/autosave-recovery`)
 
+## Added on 2026-11-29
+
+- [x] **Themes from JSON files** (`mr0xb/json-themes`): `~/.config/sheetsmith/themes/<id>.json`,
+      built-ins written when missing, partial user themes, Open Folder / Reload in Settings
+- [x] **Local MCP server** (`mr0xb/mcp-server`, on top of json-themes): opt-in in Settings,
+      127.0.0.1 + bearer token, 27 tools for reading, editing, saving and exporting the open sheet;
+      the window refreshes live. Still to try with a real client (Claude Code / Desktop) and in the
+      native window (copy buttons use `navigator.clipboard` in WebKitGTK)
+
 ## Next up
 
 - [x] **Put the project in git** and make the first commit. Build numbers

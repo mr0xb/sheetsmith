@@ -195,6 +195,8 @@ class AppState {
     }
     debugLog.connectBackend(api.logs)
     EventsOn('sources-changed', () => this.refresh())
+    // An MCP client changed the document (app_mcp_tools.go).
+    EventsOn('document-changed', () => this.refresh())
     EventsOn('export-progress', (p: { done: number; total: number }) => (this.progress = p))
   }
 

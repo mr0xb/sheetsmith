@@ -6,6 +6,7 @@
   import { SYSTEM_THEME, themes } from '../lib/themes.svelte'
   import { UNITS } from '../lib/units'
   import Icon from './Icon.svelte'
+  import McpSettings from './McpSettings.svelte'
 
   const unitNames: Record<string, string> = { in: 'Inches', mm: 'Millimeters', cm: 'Centimeters', pt: 'Points' }
 
@@ -98,6 +99,11 @@
           {/each}
         </div>
         <p class="muted hint">Used for page sizes, layout measurements and sticker sizes. Files always store exact sizes.</p>
+      </section>
+
+      <section>
+        <h2>MCP Server</h2>
+        <McpSettings />
       </section>
 
       <section>
