@@ -96,6 +96,11 @@
           </p>
           {#if cricutProblem()}
             <p class="cricut"><Icon name="alert" size={13} />{cricutProblem()}</p>
+          {:else if app.view?.layout.values.cricut !== true}
+            <p class="about">
+              To see the Print Then Cut area and keep stickers inside it, turn on <b>Fit Cricut Print Then Cut area</b>
+              in the Layout panel.
+            </p>
           {/if}
         {/if}
         <LowResNotice />

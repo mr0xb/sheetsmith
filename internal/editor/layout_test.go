@@ -154,3 +154,76 @@ func TestMarksWarning(t *testing.T) {
 		t.Fatalf("1 in margins should be clear, got %v", warn)
 	}
 }
+
+// Switching layouts keeps every page and every sticker on the sheet, even
+// from item layouts (which don't store their page count) or into a layout
+// that fits fewer stickers per page.
+func TestSetLayoutKeepsPages(t *testing.T) {
+	imgs := manyPNGs(t, 40)
+	for _, from := range []string{"pack", "free", "labels", "honeycomb"} {
+		for _, to := range []string{"grid", "honeycomb"} {
+			if from == to {
+				continue
+			}
+			e := New(nil)
+			if _, err := e.SetLayout(document.LayoutConfig{Type: from}, Change{}); err != nil {
+				t.Fatal(err)
+			}
+			before := e.Import(imgs, -1).View.Pages
+			v, err := e.SetLayout(document.LayoutConfig{Type: to}, Change{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if v.Pages < before {
+				t.Errorf("%s -> %s: %d pages, had %d", from, to, v.Pages, before)
+			}
+			for _, s := range v.Stickers {
+				if !s.OnSheet {
+					t.Errorf("%s -> %s: %s fell off the sheet", from, to, s.Name)
+					break
+				}
+			}
+		}
+	}
+}
+
+// Fitting the Cricut area keeps every sticker on the sheet: turning it on
+// adds pages, and auto-arrange compacts into the area on as many pages as needed.
+func TestCricutFitAddsPages(t *testing.T) {
+	e := New(nil)
+	v := e.Import(manyPNGs(t, 24), -1).View // default grid: 12 per page
+	if v.Pages != 2 {
+		t.Fatalf("pages=%d", v.Pages)
+	}
+	v, err := e.SetLayout(document.LayoutConfig{Type: "grid", Values: params.Values{"cricut": true}}, Change{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.PerPage >= 12 {
+		t.Fatalf("the area should hold fewer than 12 default cells, got %d", v.PerPage)
+	}
+	check := func(what string, v View) {
+		t.Helper()
+		for _, s := range v.Stickers {
+			if !s.OnSheet {
+				t.Fatalf("%s: %s fell off the sheet (pages=%d per=%d)", what, s.Name, v.Pages, v.PerPage)
+			}
+		}
+	}
+	check("turning on", v)
+
+	// Leave gaps, then auto-arrange: everything is packed from the start
+	// and still on the sheet.
+	if _, err := e.RemoveStickers([]string{v.Stickers[0].ID, v.Stickers[3].ID}); err != nil {
+		t.Fatal(err)
+	}
+	v, _ = e.AutoArrange()
+	check("auto-arrange", v)
+	if want := (22 + v.PerPage - 1) / v.PerPage; v.Pages < want {
+		t.Fatalf("pages=%d, want at least %d", v.Pages, want)
+	}
+
+	// The Cricut fit survives a layout change made from the panel.
+	v, _ = e.SetLayout(document.LayoutConfig{Type: "honeycomb", Values: params.Values{"cricut": true}}, Change{})
+	check("honeycomb", v)
+}

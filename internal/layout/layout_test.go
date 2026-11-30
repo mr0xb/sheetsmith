@@ -147,10 +147,13 @@ func TestBleedAndCommonParams(t *testing.T) {
 	if a.Cells[0].Bleed != 9 {
 		t.Fatalf("bleed = %v", a.Cells[0].Bleed)
 	}
+	common := commonSpecs()
 	for _, info := range All() {
-		last := info.Params[len(info.Params)-1]
-		if last.Key != "bleed" {
-			t.Errorf("%s is missing the common bleed control", info.ID)
+		tail := info.Params[len(info.Params)-len(common):]
+		for i, s := range common {
+			if tail[i].Key != s.Key {
+				t.Errorf("%s is missing the common %s control", info.ID, s.Key)
+			}
 		}
 	}
 }

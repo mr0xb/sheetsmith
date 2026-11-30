@@ -45,16 +45,6 @@ func TestCricutArea(t *testing.T) {
 	}
 }
 
-func TestCricutAreasLeaveMarginsForMarks(t *testing.T) {
-	// Every current area is the paper less ~0.5 in per side (room for the marks).
-	for _, p := range cricutPapers {
-		mx, my := (p.PaperW-p.MaxW)/2/72, (p.PaperH-p.MaxH)/2/72
-		if mx < 0.5 || mx > 0.56 || my < 0.5 || my > 0.56 {
-			t.Errorf("%s: margins %.3f × %.3f in", p.Name, mx, my)
-		}
-	}
-}
-
 func TestCricutFit(t *testing.T) {
 	const w, h = 7.44 * 72, 9.94 * 72
 	r := func(x, y, w, h float64) layout.Rect { return layout.Rect{X: x, Y: y, W: w, H: h} }

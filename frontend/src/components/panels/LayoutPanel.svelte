@@ -22,6 +22,13 @@
     app.setLayout({ type: cfg.type, values }, continuous)
   }
 
+  // A new layout starts from its defaults, except the Cricut fit, which
+  // belongs to the sheet rather than the layout.
+  function changeType(type: string) {
+    const { cricut, cricutArea } = cfg.values
+    app.setLayout({ type, values: cricut ? { cricut, cricutArea } : {} })
+  }
+
   async function saveTemplate() {
     try {
       app.caps = await api.saveTemplate(templateName)
@@ -46,7 +53,7 @@
 
 <Panel id="layout" title="Layout" icon="grid">
   <div class="rows">
-    <select class="input" value={cfg.type} onchange={(e) => app.setLayout({ type: e.currentTarget.value, values: {} })}>
+    <select class="input" value={cfg.type} onchange={(e) => changeType(e.currentTarget.value)}>
       {#each app.caps?.layouts ?? [] as l (l.id)}<option value={l.id}>{l.name}</option>{/each}
     </select>
     {#if info}
