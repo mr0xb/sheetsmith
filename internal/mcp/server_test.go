@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -140,22 +141,59 @@ func TestHTTPGuards(t *testing.T) {
 	}
 }
 
-func TestListenRefusesNonLoopback(t *testing.T) {
-	if _, err := Listen("0.0.0.0:0", testServer()); err == nil {
-		t.Fatal("listened on all interfaces")
+func TestAllowHostWidensHostAndOrigin(t *testing.T) {
+	s := testServer()
+	s.AllowHost = func(h string) bool { return h == "192.168.1.5" || h == "studio.local" }
+	ping := `{"jsonrpc":"2.0","id":1,"method":"ping"}`
+	cases := map[string]struct {
+		mod  func(*http.Request)
+		want int
+	}{
+		"loopback still ok": {nil, 200},
+		"lan ip":            {func(r *http.Request) { r.Host = "192.168.1.5:7345" }, 200},
+		"mdns name":         {func(r *http.Request) { r.Host = "studio.local.:7345" }, 200},
+		"lan origin":        {func(r *http.Request) { r.Host = "192.168.1.5:7345"; r.Header.Set("Origin", "http://192.168.1.5:6274") }, 200},
+		"other host":        {func(r *http.Request) { r.Host = "evil.example:7345" }, 403},
+		"web origin":        {func(r *http.Request) { r.Host = "192.168.1.5:7345"; r.Header.Set("Origin", "https://evil.example") }, 403},
+		"no token":          {func(r *http.Request) { r.Host = "192.168.1.5:7345"; r.Header.Del("Authorization") }, 401},
 	}
-	l, err := Listen("127.0.0.1:0", testServer())
-	if err != nil {
-		t.Fatal(err)
+	for name, c := range cases {
+		res, _ := post(t, s, ping, c.mod)
+		if res.StatusCode != c.want {
+			t.Errorf("%s: status %d, want %d", name, res.StatusCode, c.want)
+		}
 	}
-	req, _ := http.NewRequest("POST", "http://"+l.Addr()+"/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"ping"}`))
-	req.Header.Set("Authorization", "Bearer secret")
-	res, err := http.DefaultClient.Do(req)
-	if err != nil || res.StatusCode != 200 {
-		t.Fatalf("ping: %v %v", res, err)
+}
+
+func TestListen(t *testing.T) {
+	for _, addr := range []string{"127.0.0.1:0", "0.0.0.0:0"} {
+		s := testServer()
+		s.AllowHost = func(string) bool { return true }
+		l, err := Listen(addr, s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, port, _ := net.SplitHostPort(l.Addr())
+		req, _ := http.NewRequest("POST", "http://127.0.0.1:"+port+"/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"ping"}`))
+		req.Header.Set("Authorization", "Bearer secret")
+		res, err := http.DefaultClient.Do(req)
+		if err != nil || res.StatusCode != 200 {
+			t.Fatalf("%s: ping: %v %v", addr, res, err)
+		}
+		res.Body.Close()
+		if err := l.Close(); err != nil {
+			t.Fatal(err)
+		}
 	}
-	res.Body.Close()
-	if err := l.Close(); err != nil {
-		t.Fatal(err)
+	if _, err := Listen("nonsense", testServer()); err == nil {
+		t.Fatal("bad address accepted")
+	}
+}
+
+func TestIsLoopback(t *testing.T) {
+	for h, want := range map[string]bool{"127.0.0.1": true, "::1": true, "[::1]": true, "localhost": true, "0.0.0.0": false, "::": false, "192.168.1.5": false} {
+		if IsLoopback(h) != want {
+			t.Errorf("IsLoopback(%q) = %v", h, !want)
+		}
 	}
 }

@@ -28,7 +28,7 @@ on Windows (`SHEETSMITH_CONFIG_DIR` overrides it):
 | --- | --- |
 | `settings.json` | Theme, units, panel layout, last exporter/printer and their options. Safe to edit by hand while the app is closed; if it can't be read it is renamed to `settings.json.bad` and defaults are used. |
 | `printers.json` | Print options for each printer, including its alignment offsets. Before it exists, the print options in `settings.json` (`printValues`) are the starting point for every printer. |
-| `mcp.json` | MCP server: on/off, port and access token (see MCP server below). |
+| `mcp.json` | MCP server: on/off, listen address, port and access token (see MCP server below). |
 | `themes/` | Color themes, one `<id>.json` each (see Themes below). The built-in ones are written here when missing; edits to them are kept. |
 | `recent.json` | File › Open Recent: the last 10 projects opened or saved. |
 | `presets.json`, `templates.json` | Saved adjustment presets and label templates. |
@@ -82,11 +82,12 @@ Delete a built-in's file to restore it on the next start.
 
 ### MCP server
 
-Sheetsmith can let AI assistants on your computer work on the open sheet
-through the [Model Context Protocol](https://modelcontextprotocol.io). It is
-off by default: turn it on in Settings › Tools › MCP Server. The server listens on
-`http://127.0.0.1:7345/mcp` (the port can be changed) and needs the access
-token shown there. Settings also shows a ready-to-paste command for Claude
+Sheetsmith can let AI assistants on your computer (or, if you choose, on
+your network) work on the open sheet through the
+[Model Context Protocol](https://modelcontextprotocol.io). It is off by
+default: turn it on in Settings › Tools › MCP Server. The server listens on
+`http://127.0.0.1:7345/mcp` (the listen address and port can be changed)
+and needs the access token shown there. Settings also shows a ready-to-paste command for Claude
 Code and a JSON config for other clients:
 
 ```sh
@@ -108,10 +109,24 @@ are only written by `save_project` and `export_sheet`. Both take absolute
 paths and won't overwrite an existing file unless asked to. Opening a
 project or starting a new one won't discard unsaved changes unless the
 client passes `discard`. Unknown option keys are reported as errors instead
-of being ignored. Only programs on this computer can connect: the server
-binds to 127.0.0.1, needs the token, and refuses requests whose
+of being ignored. By default only programs on this computer can connect:
+the server binds to 127.0.0.1, needs the token, and refuses requests whose
 `Host`/`Origin` isn't local, so web pages can't reach it. **New Token** in
 Settings revokes the old one. Each tool call is logged in the Debug Console.
+
+**From other machines.** Set **Listen on** to `0.0.0.0` (every network, or
+`::` to include IPv6) or to one of this computer's addresses, which the
+field suggests. Clients on other machines then connect to
+`http://<this computer's IP>:7345/mcp` with the same token; Settings lists
+those URLs and fills in the Claude Code command and JSON config for the one
+you pick. Requests must still carry the token, and the `Host`/`Origin` must
+be an IP address or this computer's host name (`<name>` or `<name>.local`).
+The connection is plain HTTP, so anyone on the network can see the token
+and a connected client can read and write files as you: only do this on a
+network you trust, and make a new token afterwards. You may need to open
+the port in your firewall (for example
+`sudo firewall-cmd --add-port=7345/tcp`). Paths given to the tools are on
+the computer running Sheetsmith, not the client's.
 
 ### Installing on Linux
 

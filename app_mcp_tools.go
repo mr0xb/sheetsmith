@@ -39,7 +39,7 @@ const mcpInstructions = `Sheetsmith lays out images and text as stickers on prin
 
 Start with get_document (the sheet) and get_capabilities (layouts, page sizes, adjustments, exporters and their option keys). Lengths are in points (72 per inch, about 2.835 per mm). Cells and pages are numbered from 0. Option values not given keep their current or default value.
 
-Check your work with render_page, which returns a picture of a page. Nothing is written to disk until save_project or export_sheet; both take absolute paths and refuse to overwrite an existing file unless overwrite is true. open_project and new_document refuse to throw away unsaved changes unless discard is true; ask the user before passing it.`
+Check your work with render_page, which returns a picture of a page. Nothing is written to disk until save_project or export_sheet; both take absolute paths (all paths are on the computer running Sheetsmith, which may not be the one you run on; import_images also takes web addresses) and refuse to overwrite an existing file unless overwrite is true. open_project and new_document refuse to throw away unsaved changes unless discard is true; ask the user before passing it.`
 
 // ---- JSON Schema helpers ----
 

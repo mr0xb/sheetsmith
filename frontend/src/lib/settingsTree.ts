@@ -59,8 +59,8 @@ export const SETTINGS_TREE: SettingsNode[] = [
       {
         id: 'mcp',
         label: 'MCP Server',
-        description: 'Let AI assistants on this computer work on the open sheet.',
-        keywords: ['ai', 'claude', 'assistant', 'model context protocol', 'token', 'port', 'server'],
+        description: 'Let AI assistants on this computer or your network work on the open sheet.',
+        keywords: ['ai', 'claude', 'assistant', 'model context protocol', 'token', 'port', 'server', 'network', 'listen', 'address', 'host', 'lan', 'remote'],
         component: McpPage,
       },
     ],

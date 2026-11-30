@@ -1,5 +1,5 @@
-<!-- Settings › Tools › MCP Server: turns the local MCP server (app_mcp.go) on or off
-     and shows how to connect an AI client to it. -->
+<!-- Settings › Tools › MCP Server: turns the MCP server (app_mcp.go) on or off, sets
+     its listen address and port, and shows how to connect an AI client to it. -->
 <script lang="ts">
   import { api, type MCPStatus } from '../../lib/api'
   import { app } from '../../lib/state.svelte'
@@ -7,14 +7,18 @@
 
   let status = $state<MCPStatus | null>(null)
   let port = $state(7345)
+  let host = $state('127.0.0.1')
   let showToken = $state(false)
   let busy = $state(false)
+  /** URL the connect snippets use: this computer's or one for other machines. */
+  let target = $state('')
 
   async function run(fn: () => Promise<MCPStatus>) {
     busy = true
     try {
       status = await fn()
       port = status.port
+      host = status.host
     } catch (e) {
       app.error(e)
       status = await api.mcpStatus().catch(() => status)
@@ -27,20 +31,24 @@
     run(api.mcpStatus)
   })
 
-  const toggle = () => status && run(() => api.setMCP(!status!.enabled, port))
-  const applyPort = () => status && port !== status.port && run(() => api.setMCP(status!.enabled, port))
+  const toggle = () => status && run(() => api.setMCP(!status!.enabled, host, port))
+  const apply = () =>
+    status && (port !== status.port || host.trim() !== status.host) && run(() => api.setMCP(status!.enabled, host, port))
+
+  const urls = $derived(status ? [status.url, ...status.networkUrls.filter((u) => u !== status!.url)] : [])
+  const url = $derived(urls.includes(target) ? target : (urls[0] ?? ''))
 
   function newToken() {
     run(api.regenerateMCPToken).then(() => app.toast('New token made: update your MCP clients', 'info'))
   }
 
   const claudeCmd = $derived(
-    status ? `claude mcp add --transport http sheetsmith ${status.url} --header "Authorization: Bearer ${status.token}"` : '',
+    status ? `claude mcp add --transport http sheetsmith ${url} --header "Authorization: Bearer ${status.token}"` : '',
   )
   const jsonConfig = $derived(
     status
       ? JSON.stringify(
-          { mcpServers: { sheetsmith: { type: 'http', url: status.url, headers: { Authorization: `Bearer ${status.token}` } } } },
+          { mcpServers: { sheetsmith: { type: 'http', url, headers: { Authorization: `Bearer ${status.token}` } } } },
           null,
           2,
         )
@@ -58,10 +66,10 @@
 </script>
 
 {#if status}
-  <h3>Local MCP server</h3>
+  <h3>MCP server</h3>
   <div class="row">
     <span class="grow">
-      <span class="title">Let AI assistants on this computer use Sheetsmith</span>
+      <span class="title">Let AI assistants use Sheetsmith</span>
       <span class="muted hint">
         MCP clients (Claude Code, Claude Desktop, …) can read and edit the open sheet, open and save projects, and
         export. Changes show here and can be undone.
@@ -80,6 +88,26 @@
 
   {#if status.enabled}
     <div class="row">
+      <label class="field" title="127.0.0.1: this computer only. 0.0.0.0: every network this computer is on. Or one of this computer's addresses.">
+        <span class="muted">Listen on</span>
+        <input
+          class="input mono host"
+          list="mcp-addresses"
+          spellcheck="false"
+          autocomplete="off"
+          placeholder="127.0.0.1"
+          bind:value={host}
+          onchange={apply}
+          onkeydown={(e) => e.key === 'Enter' && apply()}
+        />
+        <datalist id="mcp-addresses">
+          {#each status.addresses as a (a)}
+            <option value={a}
+              >{a === '127.0.0.1' ? 'This computer only' : a === '0.0.0.0' || a === '::' ? 'All networks' : 'This address only'}</option
+            >
+          {/each}
+        </datalist>
+      </label>
       <label class="field">
         <span class="muted">Port</span>
         <input
@@ -88,15 +116,17 @@
           min="1024"
           max="65535"
           bind:value={port}
-          onchange={applyPort}
-          onkeydown={(e) => e.key === 'Enter' && applyPort()}
+          onchange={apply}
+          onkeydown={(e) => e.key === 'Enter' && apply()}
         />
       </label>
       <span class="grow state" class:bad={!!status.error}>
         {#if status.error}
           <Icon name="alert" size={13} />{status.error}
         {:else if status.running}
-          <span class="dot"></span>Running at <code>{status.url}</code> · {status.tools} tools
+          <span class="dot"></span>{#if status.network && (status.host === '0.0.0.0' || status.host === '::')}Running on
+            all networks, port {status.port}{:else}Running at <code>{status.network ? status.networkUrls[0] : status.url}</code
+            >{/if} · {status.tools} tools
         {:else}
           Starting…
         {/if}
@@ -115,7 +145,31 @@
       <button class="btn" onclick={newToken} disabled={busy}><Icon name="rotate-ccw" size={14} />New Token</button>
     </div>
 
+    {#if status.network}
+      <p class="warn">
+        <Icon name="alert" size={13} />
+        <span>
+          Other machines on your network can connect with the token, and use Sheetsmith to read and write files as you.
+          The connection isn't encrypted, so anyone on the network can see the token: only do this on networks you
+          trust, and make a new token when you're done. Your firewall may also need to allow port {status.port}.
+        </span>
+      </p>
+      {#if status.running && status.networkUrls.length === 0}
+        <p class="muted hint">This computer has no network address right now.</p>
+      {/if}
+    {/if}
+
     <div class="connect">
+      {#if urls.length > 1}
+        <label class="connect-head field">
+          <span class="muted">Connect from</span>
+          <select class="input mono grow" value={url} onchange={(e) => (target = e.currentTarget.value)}>
+            {#each urls as u, i (u)}
+              <option value={u}>{i === 0 ? `This computer (${u})` : `Another machine (${u})`}</option>
+            {/each}
+          </select>
+        </label>
+      {/if}
       <div class="connect-head">
         <span class="muted">Claude Code</span>
         <button class="btn small" onclick={() => copy(claudeCmd, 'Command')}><Icon name="copy" size={12} />Copy</button>
@@ -128,8 +182,11 @@
       <pre class="mono">{jsonConfig.replace(status.token, showToken ? status.token : '••••••••')}</pre>
     </div>
     <p class="muted hint">
-      Only programs on this computer can connect, and only with the token. A connected client can import any image you
-      can read and save or export wherever you can write, so only connect clients you trust.
+      {status.network
+        ? 'Programs on this computer and on other machines can connect, but only with the token.'
+        : 'Only programs on this computer can connect, and only with the token.'}
+      A connected client can import any image you can read and save or export wherever you can write, so only connect clients
+      you trust.
     </p>
   {/if}
 {/if}
@@ -168,6 +225,31 @@
   }
   .port {
     width: 80px;
+  }
+  .host {
+    width: 130px;
+  }
+  .warn {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+    margin: 0 0 8px;
+    padding: 6px 8px;
+    border: 1px solid var(--danger);
+    border-radius: 5px;
+    font-size: 11px;
+    color: var(--text);
+  }
+  .warn :global(svg) {
+    flex: none;
+    margin-top: 1px;
+    color: var(--danger);
+  }
+  .connect-head.field {
+    margin-bottom: 4px;
+  }
+  select.input {
+    min-width: 0;
   }
   .mono,
   code {

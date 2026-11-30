@@ -84,6 +84,10 @@ real-world checks they still need are listed under Next up.
       its own format (PNG per page masked to each sticker's cut line, cropped, no bleed),
       Design Space steps with the exact size, gap/area warnings, File › Export for Cricut…
       and a pointer in the Print dialog; the Cricut "marks" option on PNG/JPEG/SVG is gone
+- [x] **MCP server on the network** (`mr0xb/mcp-network-listen`, on top of cricut-print-then-cut):
+      Settings › MCP Server › Listen on (127.0.0.1, 0.0.0.0, ::, or one of this computer's IPs);
+      network mode accepts IP/host-name Host headers, lists the URLs other machines use, warns
+      about plain HTTP. Still to try from a second machine and through firewalld
 
 ## Next up
 

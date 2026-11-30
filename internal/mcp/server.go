@@ -4,16 +4,16 @@
 // the transport allows. It has no knowledge of Sheetsmith; the app registers
 // its tools (see app_mcp.go).
 //
-// Security: the listener is meant for 127.0.0.1. Requests must carry the
-// bearer token, and Host/Origin headers that aren't local are refused, so
-// web pages can't reach the server through the browser (DNS rebinding).
+// Security: requests must carry the bearer token, and Host/Origin headers
+// that aren't local are refused, so web pages can't reach the server through
+// the browser (DNS rebinding). A server that listens on the network sets
+// AllowHost to also accept the names other machines use to reach it.
 package mcp
 
 import (
 	"context"
 	"crypto/subtle"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -89,6 +89,9 @@ type Server struct {
 	Token string
 	// Log, if set, is told about each tool call.
 	Log func(format string, args ...any)
+	// AllowHost, if set, accepts Host and Origin host names besides the
+	// loopback ones (always accepted). It gets the bare name or IP.
+	AllowHost func(host string) bool
 
 	mu    sync.RWMutex
 	tools []Tool
@@ -256,11 +259,11 @@ func firstText(r *Result) string {
 
 // ServeHTTP implements the Streamable HTTP transport (POST only).
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if !localHost(r.Host) {
+	if !s.allowedHost(r.Host) {
 		http.Error(w, "forbidden host", http.StatusForbidden)
 		return
 	}
-	if o := r.Header.Get("Origin"); o != "" && !localOrigin(o) {
+	if o := r.Header.Get("Origin"); o != "" && !s.allowedOrigin(o) {
 		http.Error(w, "forbidden origin", http.StatusForbidden)
 		return
 	}
@@ -331,21 +334,33 @@ func isLoopbackName(h string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-func localHost(hostport string) bool {
+func (s *Server) allowedName(h string) bool {
+	h = strings.TrimSuffix(strings.Trim(h, "[]"), ".")
+	if h == "" {
+		return false
+	}
+	return isLoopbackName(h) || (s.AllowHost != nil && s.AllowHost(h))
+}
+
+func (s *Server) allowedHost(hostport string) bool {
 	h := hostport
 	if host, _, err := net.SplitHostPort(hostport); err == nil {
 		h = host
 	}
-	return isLoopbackName(strings.Trim(h, "[]"))
+	return s.allowedName(h)
 }
 
-func localOrigin(o string) bool {
+func (s *Server) allowedOrigin(o string) bool {
 	u, err := url.Parse(o)
 	if err != nil || u.Host == "" {
 		return false
 	}
-	return isLoopbackName(u.Hostname())
+	return s.allowedName(u.Hostname())
 }
+
+// IsLoopback reports whether a listen host (an IP or "localhost") only
+// accepts connections from this computer.
+func IsLoopback(host string) bool { return isLoopbackName(strings.Trim(host, "[]")) }
 
 // ---- Listener ----
 
@@ -356,15 +371,12 @@ type Listener struct {
 	done chan struct{}
 }
 
-// Listen starts serving s at http://addr/mcp. addr should be a loopback
-// address such as 127.0.0.1:7345.
+// Listen starts serving s at http://addr/mcp, such as 127.0.0.1:7345 for
+// this computer only. On any other address, set s.AllowHost too, or only
+// requests that name a loopback Host get through.
 func Listen(addr string, s *Server) (*Listener, error) {
-	host, _, err := net.SplitHostPort(addr)
-	if err != nil {
+	if _, _, err := net.SplitHostPort(addr); err != nil {
 		return nil, err
-	}
-	if !isLoopbackName(host) {
-		return nil, errors.New("the MCP server only listens on this computer (127.0.0.1)")
 	}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
