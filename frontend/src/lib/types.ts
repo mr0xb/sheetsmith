@@ -165,7 +165,12 @@ export interface AboutInfo {
 
 export interface Preset { name: string; builtin?: boolean; adjustments: AdjustmentInstance[] }
 
-export interface ExportResult { paths: string[] | null; warnings: string[] | null }
+export interface ExportResult {
+  paths: string[] | null
+  warnings: string[] | null
+  /** What to do next with the files (e.g. Cricut Design Space steps). */
+  notes?: string[] | null
+}
 export interface Printer { name: string; default: boolean }
 export interface PrintResult { job: string; warnings: string[] | null }
 /** Print options per printer (printers.json; see internal/printing/settings.go). */

@@ -1,16 +1,16 @@
 <!-- Cricut Print Then Cut area, drawn over each page while the last-used
-     export format has Marks set to "Cricut Print Then Cut". The area and
+     export format is Cricut Print Then Cut. The area and
      the fit check come from Go (export.CricutGuideArea); the result is
      shared through lib/cricut.svelte.ts so the Export dialog can warn. -->
 <script lang="ts">
   import { call } from '../lib/api'
-  import { cricut, cricutSize, type CricutGuide } from '../lib/cricut.svelte'
+  import { CRICUT_EXPORTER, cricut, cricutSize, type CricutGuide } from '../lib/cricut.svelte'
   import { app } from '../lib/state.svelte'
 
   let { z, left, top }: { z: number; left: number; top: (page: number) => number } = $props()
 
-  let values = $derived(app.prefs.exportValues[app.prefs.lastExporter])
-  let active = $derived(values?.marks === 'cricut')
+  let values = $derived(app.prefs.exportValues[CRICUT_EXPORTER])
+  let active = $derived(app.prefs.lastExporter === CRICUT_EXPORTER)
   let legacy = $derived(values?.cricutArea === 'legacy')
   let guide = $derived(cricut.guide)
 

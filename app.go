@@ -47,6 +47,8 @@ type App struct {
 	settingsMu sync.Mutex
 	// autosave copies unsaved work to the config folder (app_autosave.go).
 	autosave autosaveLoop
+	// mcp is the optional local MCP server (app_mcp.go).
+	mcp mcpState
 }
 
 // NewApp creates the application.
@@ -61,6 +63,7 @@ func NewApp() *App {
 	a.streamLogs()
 	loadUserTemplates()
 	a.startAutosave()
+	a.startMCP()
 	return a
 }
 
@@ -447,9 +450,9 @@ func (a *App) exportTo(path, exporterID string, v params.Values) (editor.ExportR
 	}
 	start := time.Now()
 	applog.Debugf("export: %s to %s, options %v", exporterID, path, v)
-	warnings, err := a.ed.Export(a.runCtx(), exporterID, v, open, progress)
-	res.Warnings = warnings
-	for _, w := range warnings {
+	rep, err := a.ed.Export(a.runCtx(), exporterID, v, open, progress)
+	res.Warnings, res.Notes = rep.Warnings, rep.Notes
+	for _, w := range rep.Warnings {
 		applog.Warnf("export: %s", w)
 	}
 	if err != nil {

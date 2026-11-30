@@ -10,8 +10,9 @@ Done and tested (Go unit tests in 8 packages, frontend type check, and
 browser walkthroughs; the UI was also checked in WebKitGTK):
 
 - **App shell**: Wails v2 + Svelte 5, frameless window with a custom title
-  bar, Settings window (Ctrl+,) with six themes (System, Dark, Light, Nord,
-  Dracula, Challenger Deep), units and panel reset, resizable dock with an elastic split
+  bar, Settings window (Ctrl+,) with themes loaded from JSON files in
+  `~/.config/sheetsmith/themes` (Dark, Light, Nord, Dracula, Challenger Deep
+  built in, plus System and user themes), units and panel reset, resizable dock with an elastic split
   between the panels and the Stickers list, command registry with menus and
   shortcuts, About window (logo, version, build, GitHub link, credits),
   Debug Console docked at the bottom (Ctrl+J; UI, API and Go logs).
@@ -68,6 +69,26 @@ real-world checks they still need are listed under Next up.
 - [x] **Auto-pack 90° rotation** (`mr0xb/pack-rotation`)
 - [x] **Autosave and crash recovery** (`mr0xb/autosave-recovery`)
 
+## Added on 2026-11-29
+
+- [x] **Themes from JSON files** (`mr0xb/json-themes`): `~/.config/sheetsmith/themes/<id>.json`,
+      built-ins written when missing, partial user themes, Open Folder / Reload in Settings
+- [x] **Local MCP server** (`mr0xb/mcp-server`, on top of json-themes): opt-in in Settings,
+      127.0.0.1 + bearer token, 27 tools for reading, editing, saving and exporting the open sheet;
+      the window refreshes live. Still to try with a real client (Claude Code / Desktop) and in the
+      native window (copy buttons use `navigator.clipboard` in WebKitGTK)
+- [x] **IntelliJ-style Settings window** (`mr0xb/settings-tree`, on top of mcp-server): searchable
+      page tree (keyboard: arrows, Home/End, type to search), breadcrumb, group pages with links,
+      last page and collapsed groups remembered
+- [x] **Cricut Print Then Cut export** (`mr0xb/cricut-print-then-cut`, on top of settings-tree):
+      its own format (PNG per page masked to each sticker's cut line, cropped, no bleed),
+      Design Space steps with the exact size, gap/area warnings, File › Export for Cricut…
+      and a pointer in the Print dialog; the Cricut "marks" option on PNG/JPEG/SVG is gone
+- [x] **MCP server on the network** (`mr0xb/mcp-network-listen`, on top of cricut-print-then-cut):
+      Settings › MCP Server › Listen on (127.0.0.1, 0.0.0.0, ::, or one of this computer's IPs);
+      network mode accepts IP/host-name Host headers, lists the URLs other machines use, warns
+      about plain HTTP. Still to try from a second machine and through firewalld
+
 ## Next up
 
 - [x] **Put the project in git** and make the first commit. Build numbers
@@ -108,8 +129,10 @@ real-world checks they still need are listed under Next up.
       and a die-cut SVG/DXF in Cricut Design Space and Silhouette Studio.
 - [ ] **Verify the 2026-11-28 features in the real world**: print the
       alignment test page on each printer and check that the corrected offsets
-      center a sheet; send a Cricut Print Then Cut PNG through Design Space
-      (does it trim transparent margins, and are the area limits right?);
+      center a sheet; send a Cricut Print Then Cut export through Design Space
+      on a real machine: does the upload come in at the reported size, does
+      the traced cut follow the die-cut outlines (and the 1/16 in gap
+      warning match what the blade can do), and are the area limits right?;
       merge a real address CSV onto Avery 5160 sheets; install the .rpm/.deb
       and the Flatpak from the first CI release and try printing and file
       dialogs inside the Flatpak

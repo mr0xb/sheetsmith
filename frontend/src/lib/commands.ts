@@ -3,6 +3,7 @@
 // (or registered from anywhere with registerCommands) and is available
 // everywhere.
 import { BrowserOpenURL, Quit } from '../../wailsjs/runtime/runtime'
+import { openCricutExport } from './cricut.svelte'
 import { api } from './api'
 import { printAlign } from './printAlign.svelte'
 import { confirmDiscard } from './confirm.svelte'
@@ -118,6 +119,7 @@ registerCommands(
   { id: 'file.import', label: 'Import Images…', shortcut: 'Mod+I', run: () => app.importFiles(-1) },
   { id: 'file.importURL', label: 'Import from Web Address…', shortcut: 'Mod+Shift+I', run: () => (app.urlOpen = true) },
   { id: 'file.export', label: 'Export…', shortcut: 'Mod+E', run: () => (app.exportOpen = true), enabled: hasStickers },
+  { id: 'file.exportCricut', label: 'Export for Cricut…', run: openCricutExport, enabled: hasStickers },
   { id: 'file.print', label: 'Print…', shortcut: 'Mod+P', run: () => (app.printOpen = true), enabled: hasStickers },
   {
     id: 'file.printTestPage', label: 'Print Alignment Test Page…', enabled: hasDoc,
@@ -207,7 +209,7 @@ export const menus: { label: string; items: string[] }[] = [
     label: 'File',
     items: [
       'file.new', 'file.open', 'file.recent', '-', 'file.save', 'file.saveAs', 'file.saveBundle', '-', 'file.import', 'file.importURL', 'file.mailMerge',
-      'file.relink', '-', 'file.export', 'file.print', 'file.printTestPage', '-', 'app.quit',
+      'file.relink', '-', 'file.export', 'file.exportCricut', 'file.print', 'file.printTestPage', '-', 'app.quit',
     ],
   },
   { label: 'Edit', items: ['edit.undo', 'edit.redo', '-', 'edit.selectAll', 'edit.deselect', '-', 'sticker.delete', '-', 'app.settings'] },

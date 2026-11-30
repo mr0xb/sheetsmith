@@ -6,8 +6,9 @@ import (
 )
 
 // CricutGuide is Cricut's Print Then Cut area on each page of the current
-// sheet, which the canvas draws while PNG/JPEG/SVG export is set to
-// "Cricut Print Then Cut". The export itself warns with the same check.
+// sheet, which the canvas draws while the Cricut Print Then Cut export is
+// the chosen format. The export itself warns with the same check, measured
+// on the exact cut lines (die-cut outlines can be a little smaller).
 type CricutGuide struct {
 	Supported bool               `json:"supported"` // false: Design Space doesn't offer this paper
 	Paper     export.CricutPaper `json:"paper"`
@@ -36,7 +37,7 @@ func (a *App) CricutGuide(legacy bool) CricutGuide {
 		}
 		c := v.Cells[s.Cell]
 		if c.Page >= 0 && c.Page < v.Pages {
-			rects[c.Page] = append(rects[c.Page], c.Rect.Grow(c.Bleed))
+			rects[c.Page] = append(rects[c.Page], c.Rect) // no bleed: Design Space adds its own
 		}
 	}
 	for _, rs := range rects {

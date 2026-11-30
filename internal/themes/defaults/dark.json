@@ -1,0 +1,33 @@
+{
+  "name": "Dark",
+  "colorScheme": "dark",
+  "colors": {
+    "bg-app": "#1e1e1e",
+    "bg-chrome": "#252525",
+    "bg-panel": "#2c2c2c",
+    "bg-panel-head": "#333333",
+    "bg-input": "#1c1c1c",
+    "bg-hover": "#3a3a3a",
+    "bg-active": "#464646",
+    "bg-pasteboard": "#181818",
+    "bg-menu": "#2f2f2f",
+    "border": "#3e3e3e",
+    "border-strong": "#555",
+    "text": "#dcdcdc",
+    "text-dim": "#9b9b9b",
+    "text-faint": "#6c6c6c",
+    "accent": "#3b8eea",
+    "accent-hover": "#5aa1f0",
+    "accent-soft": "rgba(59, 142, 234, 0.18)",
+    "accent-text": "#ffffff",
+    "danger": "#e5534b",
+    "warning": "#d29922",
+    "success": "#3fb950",
+    "cell-empty": "rgba(0, 0, 0, 0.07)",
+    "cell-line": "rgba(0, 0, 0, 0.28)",
+    "page-shadow": "0 2px 14px rgba(0, 0, 0, 0.6)",
+    "menu-shadow": "0 8px 24px rgba(0, 0, 0, 0.5)",
+    "slider-track": "#4a4a4a",
+    "close-hover": "#e81123"
+  }
+}

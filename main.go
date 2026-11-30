@@ -59,8 +59,11 @@ func main() {
 		Logger:        wailsLogger{}, // into the debug console (and stderr)
 		OnStartup:     app.startup,
 		OnBeforeClose: app.beforeClose,
-		OnShutdown:    func(context.Context) { app.stopAutosave() }, // normal quit: drop the autosave
-		Bind:          []interface{}{app},
+		OnShutdown: func(context.Context) {
+			app.stopAutosave() // normal quit: drop the autosave
+			app.stopMCP()
+		},
+		Bind: []interface{}{app},
 		Linux: &linux.Options{
 			Icon:             icon,
 			ProgramName:      "sheetsmith",

@@ -12,8 +12,11 @@ print-ready PDF with optional cut lines.
 ![Sheetsmith 3](assets/sheetsmith_3.png)
 
 Go + [Wails v2](https://wails.io) backend, Svelte 5 frontend. Frameless window
-with a custom title bar and a Settings window (Ctrl+,) with six themes: System,
-Dark, Light, Nord, Dracula and Challenger Deep.
+with a custom title bar and a Settings window (Ctrl+,) laid out like an IDE's:
+a searchable tree of pages on the left (Appearance & Behavior, Editor,
+Tools), the selected page on the right. Color themes: System, Dark, Light,
+Nord, Dracula and Challenger Deep built in, plus any you add as JSON files
+(see Themes below).
 
 ### Where your data lives
 
@@ -25,6 +28,8 @@ on Windows (`SHEETSMITH_CONFIG_DIR` overrides it):
 | --- | --- |
 | `settings.json` | Theme, units, panel layout, last exporter/printer and their options. Safe to edit by hand while the app is closed; if it can't be read it is renamed to `settings.json.bad` and defaults are used. |
 | `printers.json` | Print options for each printer, including its alignment offsets. Before it exists, the print options in `settings.json` (`printValues`) are the starting point for every printer. |
+| `mcp.json` | MCP server: on/off, listen address, port and access token (see MCP server below). |
+| `themes/` | Color themes, one `<id>.json` each (see Themes below). The built-in ones are written here when missing; edits to them are kept. |
 | `recent.json` | File › Open Recent: the last 10 projects opened or saved. |
 | `presets.json`, `templates.json` | Saved adjustment presets and label templates. |
 | `autosave/` | A copy of the open sheet while it has unsaved changes (see Autosave below). Removed when you save, discard the changes or quit normally. |
@@ -50,6 +55,78 @@ drag files in once in the desktop app).
 `make packages` builds the `.rpm` and `.deb` into `build/bin/` (with
 [nfpm](https://nfpm.goreleaser.com) via `go run`), and `make flatpak` builds
 `build/bin/sheetsmith.flatpak` (needs `flatpak-builder`).
+
+### Themes
+
+Each theme is a JSON file in the `themes/` folder of the config directory,
+named `<id>.json` (lowercase letters, digits, `-` and `_`; `system` is taken).
+Settings › Appearance & Behavior › Appearance › **Open Folder** opens it and **Reload** picks up changes
+without restarting.
+
+```json
+{
+  "name": "Gruvbox",
+  "note": "shown under the name",
+  "colorScheme": "dark",
+  "colors": { "bg-app": "#282828", "text": "#ebdbb2", "accent": "#d79921" }
+}
+```
+
+Each color sets the CSS variable `--<key>`; the full list of keys is in any
+built-in file (e.g. `dark.json`). Colors left out come from the built-in Dark
+or Light theme, matching `colorScheme`, so a theme can change just a few.
+Values are CSS colors or shadows; `;`, braces, quotes and `url()` aren't
+allowed. A file that can't be used is skipped (a bad edit to a built-in falls
+back to the built-in copy), and the reason is shown in the Debug Console.
+Delete a built-in's file to restore it on the next start.
+
+### MCP server
+
+Sheetsmith can let AI assistants on your computer (or, if you choose, on
+your network) work on the open sheet through the
+[Model Context Protocol](https://modelcontextprotocol.io). It is off by
+default: turn it on in Settings › Tools › MCP Server. The server listens on
+`http://127.0.0.1:7345/mcp` (the listen address and port can be changed)
+and needs the access token shown there. Settings also shows a ready-to-paste command for Claude
+Code and a JSON config for other clients:
+
+```sh
+claude mcp add --transport http sheetsmith http://127.0.0.1:7345/mcp \
+  --header "Authorization: Bearer <token>"
+```
+
+The tools cover reading the sheet and the available options
+(`get_document`, `get_capabilities`, `list_fonts`), looking at a page
+(`render_page` returns a picture), editing (`import_images`, `add_text`,
+`set_text`, `set_page`, `set_layout`, `set_transform`, `set_adjustments`,
+`apply_preset`, `rename_sticker`, `move_sticker`, `set_sticker_geometry`,
+`remove_stickers`, `duplicate_sticker`, `copy_settings`, `auto_arrange`,
+`add_page`, `remove_page`, `undo`, `redo`) and files (`new_document`,
+`open_project`, `save_project`, `export_sheet`). Printing isn't offered.
+
+Changes appear in the window right away and each is one Undo step. Files
+are only written by `save_project` and `export_sheet`. Both take absolute
+paths and won't overwrite an existing file unless asked to. Opening a
+project or starting a new one won't discard unsaved changes unless the
+client passes `discard`. Unknown option keys are reported as errors instead
+of being ignored. By default only programs on this computer can connect:
+the server binds to 127.0.0.1, needs the token, and refuses requests whose
+`Host`/`Origin` isn't local, so web pages can't reach it. **New Token** in
+Settings revokes the old one. Each tool call is logged in the Debug Console.
+
+**From other machines.** Set **Listen on** to `0.0.0.0` (every network, or
+`::` to include IPv6) or to one of this computer's addresses, which the
+field suggests. Clients on other machines then connect to
+`http://<this computer's IP>:7345/mcp` with the same token; Settings lists
+those URLs and fills in the Claude Code command and JSON config for the one
+you pick. Requests must still carry the token, and the `Host`/`Origin` must
+be an IP address or this computer's host name (`<name>` or `<name>.local`).
+The connection is plain HTTP, so anyone on the network can see the token
+and a connected client can read and write files as you: only do this on a
+network you trust, and make a new token afterwards. You may need to open
+the port in your firewall (for example
+`sudo firewall-cmd --add-port=7345/tcp`). Paths given to the tools are on
+the computer running Sheetsmith, not the client's.
 
 ### Installing on Linux
 
@@ -207,6 +284,22 @@ test against another server that serves the same JSON.
   and Inkscape) and **DXF** (mm or inches, for vinyl/laser cutters and CAD). Options for:
   - *Silhouette print & cut* registration marks (Type 1), with a warning if
     stickers sit too close to them.
+  - **Cricut Print Then Cut** (its own format, also File › Export for
+    Cricut… and a button in the Print dialog). A Cricut only cuts sheets
+    that Cricut Design Space prints itself, with its own marks, so Sheetsmith
+    can't print for one; it saves a PNG per page for Design Space to print
+    and cut instead. Design Space cuts along the edge of an uploaded image's
+    opaque pixels, so each sticker is made opaque exactly inside its cut line
+    (its die-cut outline or cell shape), with any transparent parts inside
+    filled with the paper color: one clean cut per sticker, none around
+    letters or holes. Sheetsmith's bleed is left out (Design Space's *Add
+    Bleed* does it), and the image is cropped to the stickers. After
+    exporting, the dialog lists the steps in Design Space, including the
+    exact size to set, since Design Space doesn't always read the image's
+    resolution. It warns when the stickers exceed Design Space's Print Then
+    Cut area for the paper (current or older limits) or sit closer than 1/16
+    in to each other, and the canvas outlines the area while this format is
+    chosen.
   - *Crop marks* for a paper trimmer.
   - A printer *alignment offset* to correct off-center printing.
 - **Printing**: File › Print (Ctrl+P) sends the sheet straight to a printer
@@ -253,6 +346,7 @@ test against another server that serves the same JSON.
 
 ```
 main.go / app.go         Wails window + thin bound API (dialogs, events)
+app_mcp*.go              MCP server settings and its tools (call the editor like the UI does)
 browserdev.go            same API over HTTP for browser development
 internal/
   params/                schema system: controls described as []Spec, values as map
@@ -274,6 +368,8 @@ internal/
   editor/                app core: state, undo history, pages, sources, previews, export
   presets/               saved adjustment stacks
   userdata/              per-user JSON storage (~/.config/sheetsmith): settings, presets, templates
+  mcp/                   minimal MCP server: JSON-RPC over Streamable HTTP, tools only, token + localhost checks
+  themes/                color themes: built-in JSON (embedded) written to the themes folder, loaded and checked
   printing/              direct printing through CUPS (lpstat, lp)
   applog/                in-memory backend log for the Debug Console (also echoed to stderr)
   updates/               manual update check: GitHub latest release, semver comparison
@@ -282,7 +378,8 @@ frontend/src/
   lib/state.svelte.ts    global state; mirrors the Go editor's View
   lib/commands.ts        command registry: menus, shortcuts, context menus
   lib/panels.ts          dock panel registry
-  lib/themes.ts          theme list (tokens live in app.css)
+  lib/settingsTree.ts    Settings window page tree (pages in components/settings/)
+  lib/themes.svelte.ts   loads the themes and installs them as [data-theme] CSS blocks
   lib/debuglog.svelte.ts Debug Console log: UI console, API call traces, backend log
   lib/controls/          Spec kind -> control component (ParamForm renders any []Spec)
   components/            title bar, toolbar, canvas, dock, dialogs
@@ -326,7 +423,8 @@ frontend code.
 | **Control kind** (existing: slider, number, length, toggle, select, color, curve, file) | Add a `Kind` in `params.go` + `types.ts`, write a component taking `ControlProps`, add it to `lib/controls/registry.ts`. |
 | **Menu item / shortcut** | `registerCommands({...})` in `lib/commands.ts`, then reference its ID in `menus`. |
 | **Dock panel** | Write a component using `<Panel>`, add it to `lib/panels.ts`. |
-| **Theme** | Add a `[data-theme='name']` block in `src/app.css` (every token the other themes define) and an entry in `lib/themes.ts`. Settings previews it automatically. |
+| **Settings page** | Write a component in `components/settings/`, add a leaf to `SETTINGS_TREE` in `lib/settingsTree.ts` (under an existing group or a new one) with a description and search keywords. |
+| **Theme** | Users: drop a `<id>.json` into the themes folder (Settings › Appearance › Open Folder) and press Reload. Built-in: add the file to `internal/themes/defaults/` and its id to `BuiltinOrder`. A new color token goes in `themes.Tokens` and every built-in file. |
 
 Example: a complete "Sepia" adjustment.
 

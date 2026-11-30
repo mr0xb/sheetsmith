@@ -1,7 +1,18 @@
 // Cricut Print Then Cut check for the current sheet, kept up to date by
 // components/CricutGuide.svelte (mounted with the canvas) while the
-// last-used export format has Marks set to "Cricut Print Then Cut".
+// last-used export format is Cricut Print Then Cut (internal/export/cricut_export.go).
+import { app } from './state.svelte'
 import type { Rect } from './types'
+
+/** The Cricut Print Then Cut exporter's id. */
+export const CRICUT_EXPORTER = 'cricut'
+
+/** Opens Export with the Cricut format chosen (File › Export for Cricut, Print dialog). */
+export function openCricutExport() {
+  app.prefs.lastExporter = CRICUT_EXPORTER
+  app.printOpen = false
+  app.exportOpen = true
+}
 
 export interface CricutGuide {
   supported: boolean

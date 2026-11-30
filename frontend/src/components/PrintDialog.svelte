@@ -5,6 +5,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte'
   import { api } from '../lib/api'
+  import { openCricutExport } from '../lib/cricut.svelte'
   import ParamForm from '../lib/controls/ParamForm.svelte'
   import { printAlign } from '../lib/printAlign.svelte'
   import { app } from '../lib/state.svelte'
@@ -190,6 +191,13 @@
           <p class="muted"><Icon name="loader" size={13} class="spin" /> Loading options…</p>
         {/if}
         <LowResNotice />
+        <div class="cricut">
+          <span>
+            <b>Cutting with a Cricut?</b> A Cricut only cuts sheets that Cricut Design Space prints, with its own marks.
+            Export a Print Then Cut image instead, and print it from Design Space.
+          </span>
+          <button class="btn" onclick={openCricutExport}>Export for Cricut…</button>
+        </div>
         <p class="muted note">
           {placed} sticker(s) on {app.view?.pages ?? 1} page(s), printed at 100% scale on
           {paper}
@@ -222,6 +230,25 @@
 </div>
 
 <style>
+  .cricut {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 12px 0 0;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--bg-input);
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--text-dim);
+  }
+  .cricut b {
+    color: var(--text);
+  }
+  .cricut .btn {
+    flex: none;
+  }
   .backdrop {
     position: fixed;
     inset: 0;
