@@ -28,9 +28,10 @@ func (a *App) TextOptions() TextOptions {
 }
 
 // AddText adds a text sticker in the first empty cell at or after startCell
-// (-1 = first empty cell). Added holds its ID.
-func (a *App) AddText(startCell int) editor.ImportResult {
-	return a.ed.AddText(startCell, nil)
+// (-1 = first empty cell), preferring page, the one the user is looking at
+// (-1 = none). Added holds its ID.
+func (a *App) AddText(startCell, page int) editor.ImportResult {
+	return a.ed.AddTextOnPage(startCell, page, nil)
 }
 
 // SetText replaces a sticker's text layer (continuous=true while typing).

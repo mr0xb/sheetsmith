@@ -127,6 +127,19 @@
     return el ? Number(el.dataset.cell) : null
   }
 
+  // ---- current page (where pasted / duplicated stickers go) ----
+  // Scrolling makes the page in the middle of the view current; clicking a
+  // page makes that one current (when they all fit, nothing scrolls).
+  function onscroll() {
+    const mid = (scroller.scrollTop + vh / 2 - pagesTop + GAP / 2) / (pageH * z + GAP)
+    app.currentPage = Math.max(0, Math.min(pages - 1, Math.floor(mid)))
+  }
+
+  function onPointerDownCapture(e: PointerEvent) {
+    const hit = pageAt(e.clientX, e.clientY)
+    if (hit) app.currentPage = hit.page
+  }
+
   function pageAt(x: number, y: number): { page: number; rect: DOMRect } | null {
     for (const el of document.querySelectorAll<HTMLElement>('[data-page]')) {
       const r = el.getBoundingClientRect()
@@ -285,13 +298,21 @@
   bind:clientWidth={vw}
   bind:clientHeight={vh}
   {onwheel}
+  {onscroll}
   onpointerdown={onBackgroundDown}
+  onpointerdowncapture={onPointerDownCapture}
   role="application"
 >
   <div class="content" style="width:{contentW}px; height:{contentH}px" data-bg="1">
     {#if view}
       {#each cellsByPage as cells, p (p)}
-        <div class="page-label" style="left:{pageLeft}px; top:{pageTop(p) - 22}px; width:{pageW * z}px" data-bg="1">
+        <div
+          class="page-label"
+          class:current={pages > 1 && p === app.activePage}
+          style="left:{pageLeft}px; top:{pageTop(p) - 22}px; width:{pageW * z}px"
+          data-bg="1"
+          title={pages > 1 && p === app.activePage ? 'Current page: pasted and duplicated stickers go here' : undefined}
+        >
           <span>Page {p + 1} of {pages}</span>
           {#if pages > 1}
             <button class="btn ghost icon small" title="Remove page {p + 1}" onclick={() => app.act(() => api.removePage(p))}>
@@ -425,6 +446,10 @@
     height: 20px;
     font-size: 11px;
     color: var(--text-dim);
+  }
+  .page-label.current {
+    color: var(--text);
+    font-weight: 600;
   }
   .add-page {
     position: absolute;
