@@ -34,12 +34,13 @@ class TextUI {
 
 export const textUI = new TextUI()
 
-/** Adds a text sticker after the selected one (or in the first empty cell). */
+/** Adds a text sticker on the current page: after the selected sticker when it's
+ *  there, else in the page's first empty cell. */
 export async function addText() {
   const p = app.primary
   const start = p?.onSheet && app.view?.arrange === '' ? p.cell + 1 : -1
   try {
-    const res = await api.addText(start)
+    const res = await api.addText(start, app.activePage)
     app.apply(res.view)
     for (const s of res.skipped ?? []) app.toast(s, 'error')
     if (res.added?.length) {

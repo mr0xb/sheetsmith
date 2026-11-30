@@ -137,8 +137,8 @@ registerCommands(
 
   // Sticker
   { id: 'sticker.delete', label: 'Delete', shortcut: 'Del', run: () => app.removeSelected(), enabled: hasSel },
-  { id: 'sticker.duplicate', label: 'Duplicate', shortcut: 'Mod+D', run: () => app.act(() => api.duplicate(app.primaryId!, false)), enabled: hasSel },
-  { id: 'sticker.fill', label: 'Fill Empty Cells With Copies', shortcut: 'Mod+Shift+D', run: () => app.act(() => api.duplicate(app.primaryId!, true)), enabled: hasSel },
+  { id: 'sticker.duplicate', label: 'Duplicate', shortcut: 'Mod+D', run: () => app.act(() => api.duplicate(app.primaryId!, false, app.activePage)), enabled: hasSel },
+  { id: 'sticker.fill', label: 'Fill Empty Cells With Copies', shortcut: 'Mod+Shift+D', run: () => app.act(() => api.duplicate(app.primaryId!, true, app.activePage)), enabled: hasSel },
   { id: 'sticker.rotateLeft', label: 'Rotate 90° Left', shortcut: 'Mod+[', run: () => rotateBy(-90), enabled: hasSel },
   { id: 'sticker.rotateRight', label: 'Rotate 90° Right', shortcut: 'Mod+]', run: () => rotateBy(90), enabled: hasSel },
   { id: 'sticker.flipH', label: 'Flip Horizontal', run: () => patchTransform((t) => (t.flipH = !t.flipH)), enabled: hasSel },

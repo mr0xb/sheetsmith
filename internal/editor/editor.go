@@ -346,6 +346,13 @@ const maxPages = 100
 // Import adds image files (or every supported file inside dropped folders),
 // filling empty cells starting at startCell (-1 = first empty cell).
 func (e *Editor) Import(paths []string, startCell int) ImportResult {
+	return e.ImportOnPage(paths, startCell, -1)
+}
+
+// ImportOnPage is Import preferring page (the one the user is looking at;
+// -1 = none): its empty cells from startCell on, or free space on it in Free
+// placement, then the other pages as usual.
+func (e *Editor) ImportOnPage(paths []string, startCell, page int) ImportResult {
 	var files, skipped []string
 	for _, p := range paths {
 		info, err := os.Stat(p)
@@ -370,6 +377,10 @@ func (e *Editor) Import(paths []string, startCell int) ImportResult {
 		files = append(files, p)
 	}
 
+	if page >= 0 && e.freePlacement() {
+		e.awaitSizes(files)
+	}
+
 	var added []string
 	view, _ := e.mutate(Change{}, func(d *document.Document) error {
 		next := startCell
@@ -377,10 +388,10 @@ func (e *Editor) Import(paths []string, startCell int) ImportResult {
 			cell := -1
 			if !d.IsItemLayout() {
 				per := e.arrange(d).PerPage
-				cell = nextEmpty(d, per*d.Pages, next)
+				cell = emptyNear(d, per, per*d.Pages, page, next)
 				if cell < 0 && per > 0 && d.Pages < maxPages {
 					d.Pages++ // sheet is full: continue on a new page
-					cell = nextEmpty(d, per*d.Pages, next)
+					cell = emptyNear(d, per, per*d.Pages, page, next)
 				}
 			}
 			s := document.NewSticker(f, cell)
@@ -391,6 +402,7 @@ func (e *Editor) Import(paths []string, startCell int) ImportResult {
 			}
 			e.sources.get(f) // begin decoding now
 			syncItems(d)
+			e.pinOnPage(d, s, page)
 		}
 		if len(files) == 0 {
 			return errors.New("nothing to import")
@@ -540,9 +552,18 @@ func (e *Editor) RemoveStickers(ids []string) (View, error) {
 	})
 }
 
-// Duplicate copies a sticker (with its settings) into the next empty cell,
-// or into every empty cell when fill is true.
+// Duplicate copies a sticker (with its settings) into the next empty cell on
+// its page, or into every empty cell when fill is true.
 func (e *Editor) Duplicate(id string, fill bool) (View, error) {
+	return e.DuplicateOnPage(id, fill, -1)
+}
+
+// DuplicateOnPage is Duplicate onto page (the one the user is looking at;
+// -1 = the sticker's own page): a single copy goes right after the sticker
+// when it is on that page, else into the page's first empty cell (or free
+// space on it in Free placement), and onto another page only when that one
+// is full.
+func (e *Editor) DuplicateOnPage(id string, fill bool, page int) (View, error) {
 	return e.withSticker(id, Change{}, func(d *document.Document, s *document.Sticker) error {
 		clone := func(cell int) *document.Sticker {
 			c := *s
@@ -560,12 +581,20 @@ func (e *Editor) Duplicate(id string, fill bool) (View, error) {
 			return &c
 		}
 		count := 0
+		arr := e.arrange(d)
+		if page < 0 && s.Cell >= 0 && s.Cell < len(arr.Cells) {
+			page = arr.Cells[s.Cell].Page
+		}
 		if d.IsItemLayout() {
 			// Add copies until the next one would need another page.
-			pages := e.arrange(d).Pages
+			pages := arr.Pages
 			for count < 500 {
-				d.Stickers = append(d.Stickers, clone(len(d.Stickers)))
+				c := clone(len(d.Stickers))
+				d.Stickers = append(d.Stickers, c)
 				syncItems(d)
+				if !fill {
+					e.pinOnPage(d, c, page)
+				}
 				if e.arrange(d).Pages > pages {
 					d.Stickers = d.Stickers[:len(d.Stickers)-1]
 					break
@@ -580,9 +609,13 @@ func (e *Editor) Duplicate(id string, fill bool) (View, error) {
 			}
 			return nil
 		}
-		n := len(e.arrange(d).Cells)
+		n, per := len(arr.Cells), arr.PerPage
+		from := s.Cell + 1
+		if s.Cell < 0 || per <= 0 || s.Cell/per != page {
+			from = -1 // not on that page: start at its first cell
+		}
 		for {
-			cell := nextEmpty(d, n, s.Cell+1)
+			cell := emptyNear(d, per, n, page, from)
 			if cell < 0 {
 				break
 			}

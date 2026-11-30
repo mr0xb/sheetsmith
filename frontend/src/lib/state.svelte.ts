@@ -80,6 +80,10 @@ class AppState {
   selection = $state<string[]>([])
   primaryId = $state<string | null>(null)
   zoom = $state(1) // screen px per point
+  /** The page the user is working on: the one in the middle of the canvas
+   *  after scrolling, or the last one clicked. Pasted, imported, duplicated
+   *  and new text stickers go here. Read activePage, which is kept in range. */
+  currentPage = $state(0)
   tool = $state<Tool>('select')
   busy = $state<string | null>(null)
   progress = $state<{ done: number; total: number } | null>(null)
@@ -346,8 +350,15 @@ class AppState {
     return this.caps?.layouts.find((l) => l.id === this.view?.layout.type)
   }
 
+  /** currentPage, limited to the pages the sheet has. */
+  get activePage() {
+    return Math.max(0, Math.min(this.currentPage, (this.view?.pages ?? 1) - 1))
+  }
+
   async importFiles(startCell = -1, paths?: string[]) {
-    await this.importWith(() => (paths ? api.importPaths(paths, startCell) : api.importDialog(startCell)))
+    await this.importWith(() =>
+      paths ? api.importPaths(paths, startCell) : api.importDialog(startCell, startCell < 0 ? this.activePage : -1),
+    )
   }
 
   /** Imports from the clipboard: image data, or a web address of an image. */
@@ -365,7 +376,7 @@ class AppState {
       })
       const name = file.name && file.name !== 'image.png' ? file.name : `pasted.${file.type.split('/')[1] || 'png'}`
       this.busy = 'Importing pasted image…'
-      await this.importWith(() => api.importData(name, b64, -1))
+      await this.importWith(() => api.importData(name, b64, this.activePage))
       this.busy = null
       return
     }
@@ -379,7 +390,7 @@ class AppState {
   async importURL(url: string) {
     this.busy = 'Downloading image…'
     try {
-      await this.importWith(() => api.importURL(url, -1))
+      await this.importWith(() => api.importURL(url, this.activePage))
     } finally {
       this.busy = null
     }

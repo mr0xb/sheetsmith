@@ -191,8 +191,10 @@ func (a *App) SaveProjectAs() (editor.View, error) {
 
 // ---- Import ----
 
-// ImportDialog lets the user pick image files.
-func (a *App) ImportDialog(startCell int) (editor.ImportResult, error) {
+// ImportDialog lets the user pick image files. They fill empty cells from
+// startCell on (-1 = the first empty one), preferring page, the one the user
+// is looking at (-1 = none).
+func (a *App) ImportDialog(startCell, page int) (editor.ImportResult, error) {
 	exts := formats.Extensions()
 	pats := make([]string, len(exts))
 	for i, e := range exts {
@@ -210,12 +212,13 @@ func (a *App) ImportDialog(startCell int) (editor.ImportResult, error) {
 	if err != nil || len(paths) == 0 {
 		return editor.ImportResult{View: a.ed.State()}, err
 	}
-	return a.importFiles(paths, startCell), nil
+	return a.importFiles(paths, startCell, page), nil
 }
 
 // ImportData imports image bytes pasted from the clipboard (base64). The
-// file is kept in the user's data folder so saved projects can find it.
-func (a *App) ImportData(name, dataBase64 string, startCell int) (editor.ImportResult, error) {
+// file is kept in the user's data folder so saved projects can find it. It
+// goes on page (the one the user is looking at) if there's room.
+func (a *App) ImportData(name, dataBase64 string, page int) (editor.ImportResult, error) {
 	data, err := base64.StdEncoding.DecodeString(dataBase64)
 	if err != nil {
 		return editor.ImportResult{View: a.ed.State()}, fmt.Errorf("couldn't read the pasted image: %w", err)
@@ -224,26 +227,27 @@ func (a *App) ImportData(name, dataBase64 string, startCell int) (editor.ImportR
 	if err != nil {
 		return editor.ImportResult{View: a.ed.State()}, err
 	}
-	return a.importFiles([]string{p}, startCell), nil
+	return a.importFiles([]string{p}, -1, page), nil
 }
 
-// ImportURL downloads an image from the web and imports it.
-func (a *App) ImportURL(url string, startCell int) (editor.ImportResult, error) {
+// ImportURL downloads an image from the web and imports it onto page (the
+// one the user is looking at) if there's room.
+func (a *App) ImportURL(url string, page int) (editor.ImportResult, error) {
 	p, err := importer.Download(a.runCtx(), url)
 	if err != nil {
 		applog.Warnf("import: download failed: %v", err)
 		return editor.ImportResult{View: a.ed.State()}, err
 	}
-	return a.importFiles([]string{p}, startCell), nil
+	return a.importFiles([]string{p}, -1, page), nil
 }
 
 // ImportPaths imports files dropped onto the window.
 func (a *App) ImportPaths(paths []string, startCell int) editor.ImportResult {
-	return a.importFiles(paths, startCell)
+	return a.importFiles(paths, startCell, -1)
 }
 
-func (a *App) importFiles(paths []string, startCell int) editor.ImportResult {
-	res := a.ed.Import(paths, startCell)
+func (a *App) importFiles(paths []string, startCell, page int) editor.ImportResult {
+	res := a.ed.ImportOnPage(paths, startCell, page)
 	applog.Infof("import: added %d of %d file(s)", len(res.Added), len(paths))
 	for _, s := range res.Skipped {
 		applog.Warnf("import: skipped %s", s)
@@ -277,8 +281,11 @@ func (a *App) MoveSticker(id string, cell int) (editor.View, error) {
 	return a.ed.MoveSticker(id, cell)
 }
 func (a *App) RemoveStickers(ids []string) (editor.View, error) { return a.ed.RemoveStickers(ids) }
-func (a *App) Duplicate(id string, fill bool) (editor.View, error) {
-	return a.ed.Duplicate(id, fill)
+
+// Duplicate copies a sticker onto page, the one the user is looking at (-1 =
+// the sticker's own page), or with fill into every empty cell.
+func (a *App) Duplicate(id string, fill bool, page int) (editor.View, error) {
+	return a.ed.DuplicateOnPage(id, fill, page)
 }
 func (a *App) AutoArrange() (editor.View, error) { return a.ed.AutoArrange() }
 func (a *App) CopySettings(from string, to []string, transform, adjustments bool) (editor.View, error) {

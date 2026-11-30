@@ -107,6 +107,19 @@ func (freeLayout) ArrangeItems(pw, ph float64, v params.Values, items []Item) []
 	return cells
 }
 
+// FreeSpot finds room for a w×h sticker on one page of the Free placement
+// layout, around the rectangles already taken on that page. v are the
+// layout's values. ok is false when the page has no room for it.
+func FreeSpot(pageW, pageH float64, v params.Values, w, h float64, taken []Rect) (x, y float64, ok bool) {
+	v = params.Normalize(Specs(freeLayout{}), v)
+	obstacles := make([]Placement, len(taken))
+	for i, r := range taken {
+		obstacles[i] = Placement{X: r.X, Y: r.Y, W: r.W, H: r.H}
+	}
+	p := Pack(printable(pageW, pageH, v), v.Float("gap", 0), []Item{{W: w, H: h}}, obstacles)[0]
+	return p.X, p.Y, p.Page == 0
+}
+
 // Placement is a packed rectangle. W/H are its footprint on the page:
 // the item's size, swapped when Rotated.
 type Placement struct {

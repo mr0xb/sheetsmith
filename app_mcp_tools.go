@@ -310,7 +310,7 @@ func (a *App) mcpTools() []mcp.Tool {
 				}
 				var res editor.ImportResult
 				if len(files) > 0 {
-					res = a.importFiles(files, start)
+					res = a.importFiles(files, start, -1)
 				} else {
 					res.View = a.ed.State()
 				}
@@ -648,7 +648,7 @@ func (a *App) mcpTools() []mcp.Tool {
 		},
 		{
 			Name: "duplicate_sticker", Title: "Duplicate a sticker",
-			Description: "Copies a sticker into the next empty cell, or with fill into every empty cell.",
+			Description: "Copies a sticker into the next empty cell on its page (another page only when that one is full), or with fill into every empty cell.",
 			InputSchema: object(props{"id": str("Sticker id."), "fill": boolean("Fill every empty cell.")}, "id"),
 			Handler: handler(func(_ context.Context, in struct {
 				ID   string `json:"id"`

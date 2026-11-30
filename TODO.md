@@ -88,6 +88,9 @@ real-world checks they still need are listed under Next up.
       Settings › MCP Server › Listen on (127.0.0.1, 0.0.0.0, ::, or one of this computer's IPs);
       network mode accepts IP/host-name Host headers, lists the URLs other machines use, warns
       about plain HTTP. Still to try from a second machine and through firewalld
+- [x] **New stickers on the current page** (`mr0xb/paste-on-current-page`): paste, import,
+      duplicate and Add Text go on the page in the middle of the view (or last clicked), right
+      after the selected sticker when it's there; Free placement finds free space on that page
 
 ## Next up
 

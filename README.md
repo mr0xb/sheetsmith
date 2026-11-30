@@ -205,6 +205,10 @@ test against another server that serves the same JSON.
   `.heic`) are detected by content.
 - **Importing**: file dialog, drag & drop (onto a specific cell), **paste**
   (Ctrl+V an image or an image link), and **File › Import from Web Address**.
+  New stickers (and duplicates and text) go on the page you're working on: the
+  one in the middle of the view, or the last one you clicked (its label is
+  bold); other pages are used only when it's full. Auto-pack still places
+  stickers wherever they save the most paper.
   Pasted/downloaded images are saved under `~/.config/sheetsmith/imports`. PDF/AI render through PDFium compiled
   to WebAssembly; SVG through a pure-Go rasterizer. Vector files are
   rasterized at print resolution, no system libraries are needed, and

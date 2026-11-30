@@ -56,10 +56,11 @@ export const api = {
   undo: () => call<View>('Undo'),
   redo: () => call<View>('Redo'),
 
-  importDialog: (startCell: number) => call<ImportResult>('ImportDialog', startCell),
+  /** page: the page new stickers should go on (-1 = none), see AppState.activePage. */
+  importDialog: (startCell: number, page: number) => call<ImportResult>('ImportDialog', startCell, page),
   importPaths: (paths: string[], startCell: number) => call<ImportResult>('ImportPaths', paths, startCell),
-  importData: (name: string, base64: string, startCell: number) => call<ImportResult>('ImportData', name, base64, startCell),
-  importURL: (url: string, startCell: number) => call<ImportResult>('ImportURL', url, startCell),
+  importData: (name: string, base64: string, page: number) => call<ImportResult>('ImportData', name, base64, page),
+  importURL: (url: string, page: number) => call<ImportResult>('ImportURL', url, page),
 
   setPage: (p: Page, continuous: boolean) => call<View>('SetPage', p, continuous),
   setLayout: (cfg: LayoutConfig, continuous: boolean) => call<View>('SetLayout', cfg, continuous),
@@ -71,7 +72,7 @@ export const api = {
   rename: (id: string, name: string) => call<View>('Rename', id, name),
   moveSticker: (id: string, cell: number) => call<View>('MoveSticker', id, cell),
   removeStickers: (ids: string[]) => call<View>('RemoveStickers', ids),
-  duplicate: (id: string, fill: boolean) => call<View>('Duplicate', id, fill),
+  duplicate: (id: string, fill: boolean, page: number) => call<View>('Duplicate', id, fill, page),
   autoArrange: () => call<View>('AutoArrange'),
   copySettings: (from: string, to: string[], transform: boolean, adjustments: boolean) =>
     call<View>('CopySettings', from, to, transform, adjustments),
@@ -109,7 +110,7 @@ export const api = {
   showInFolder: (path: string) => call<void>('ShowInFolder', path),
 
   textOptions: () => call<TextOptions>('TextOptions'),
-  addText: (startCell: number) => call<ImportResult>('AddText', startCell),
+  addText: (startCell: number, page: number) => call<ImportResult>('AddText', startCell, page),
   setText: (id: string, t: TextLayer, continuous: boolean) => call<View>('SetText', id, t, continuous),
   previewMerge: (req: MergeRequest) => call<MergePreview>('PreviewMerge', req),
   merge: (req: MergeRequest) => call<MergeResult>('Merge', req),
