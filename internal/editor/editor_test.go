@@ -161,8 +161,9 @@ func TestLayoutShrinkKeepsStickers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(v.Stickers) != 3 || v.Stickers[2].OnSheet {
-		t.Fatal("third sticker should be kept but off-sheet")
+	// The third sticker no longer fits on page 1, so a page is added for it.
+	if len(v.Stickers) != 3 || v.Pages != 2 || !v.Stickers[2].OnSheet || v.Cells[v.Stickers[2].Cell].Page != 1 {
+		t.Fatalf("third sticker should move to a new page 2 (pages=%d)", v.Pages)
 	}
 }
 

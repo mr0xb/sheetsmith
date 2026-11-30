@@ -308,6 +308,9 @@ func (e *Editor) SetLayout(cfg document.LayoutConfig, ch Change) (View, error) {
 		if _, ok := layout.Get(cfg.Type); !ok {
 			return fmt.Errorf("unknown layout %q", cfg.Type)
 		}
+		// Item layouts work out their pages from the stickers rather than
+		// storing them, so remember how many were showing.
+		oldPages := e.arrange(d).Pages
 		if cfg.Type != d.Layout.Type {
 			// (Values for other layouts are dropped by Normalize.)
 			for _, s := range d.Stickers {
@@ -323,8 +326,36 @@ func (e *Editor) SetLayout(cfg document.LayoutConfig, ch Change) (View, error) {
 				}
 			}
 		}
+		// Keep the pages that were showing, and add pages so stickers don't
+		// fall off the sheet when the layout now fits fewer per page (not
+		// while dragging a slider, which would leave pages behind).
+		if !ch.Continuous {
+			e.growPages(d, oldPages, -1)
+		}
 		return nil
 	})
+}
+
+// growPages raises d.Pages (slot layouts) to at least minPages and to
+// enough pages for every placed sticker's cell; with count >= 0, instead of
+// cells, enough for count stickers packed from the first cell.
+func (e *Editor) growPages(d *document.Document, minPages, count int) {
+	if d.IsItemLayout() {
+		return
+	}
+	pages := max(d.Pages, minPages)
+	if per := e.arrange(d).PerPage; per > 0 {
+		if count >= 0 {
+			pages = max(pages, (count+per-1)/per)
+		} else {
+			for _, s := range d.Stickers {
+				if s.Cell >= 0 {
+					pages = max(pages, s.Cell/per+1)
+				}
+			}
+		}
+	}
+	d.Pages = min(pages, maxPages)
 }
 
 // ---- Stickers ----
@@ -632,7 +663,8 @@ func (e *Editor) DuplicateOnPage(id string, fill bool, page int) (View, error) {
 	})
 }
 
-// AutoArrange places stickers into cells in their list order, filling gaps.
+// AutoArrange places stickers into cells in their list order, filling gaps
+// and adding pages as needed (item layouts: repacks everything).
 func (e *Editor) AutoArrange() (View, error) {
 	return e.mutate(Change{}, func(d *document.Document) error {
 		if d.IsItemLayout() {
@@ -641,6 +673,15 @@ func (e *Editor) AutoArrange() (View, error) {
 			}
 			return nil
 		}
+		placed := 0
+		for _, s := range d.Stickers {
+			if s.Cell >= 0 {
+				placed++
+			}
+		}
+		// Add pages for every sticker on the sheet: compacting them into
+		// fewer cells per page (e.g. the Cricut area) may need more pages.
+		e.growPages(d, 0, placed)
 		n := len(e.arrange(d).Cells)
 		sort.SliceStable(d.Stickers, func(i, j int) bool {
 			a, b := d.Stickers[i].Cell, d.Stickers[j].Cell

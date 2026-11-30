@@ -1,6 +1,6 @@
 // Cricut Print Then Cut check for the current sheet, kept up to date by
-// components/CricutGuide.svelte (mounted with the canvas) while the
-// last-used export format is Cricut Print Then Cut (internal/export/cricut_export.go).
+// components/CricutGuide.svelte (mounted with the canvas) while the layout's
+// "Fit Cricut Print Then Cut area" option is on (internal/layout/cricut.go).
 import { app } from './state.svelte'
 import type { Rect } from './types'
 

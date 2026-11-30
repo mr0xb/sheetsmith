@@ -60,7 +60,13 @@ func itemCell(r Rect, page int, v params.Values) Cell {
 
 func printable(pw, ph float64, v params.Values) Rect {
 	mx, my := v.Float("marginX", 0), v.Float("marginY", 0)
-	return Rect{mx, my, math.Max(1, pw-2*mx), math.Max(1, ph-2*my)}
+	r := Rect{mx, my, math.Max(1, pw-2*mx), math.Max(1, ph-2*my)}
+	if c, ok := cricutRect(pw, ph, v); ok { // within the margins and the area
+		x0, y0 := math.Max(r.X, c.X), math.Max(r.Y, c.Y)
+		x1, y1 := math.Min(r.X+r.W, c.X+c.W), math.Min(r.Y+r.H, c.Y+c.H)
+		r = Rect{x0, y0, math.Max(1, x1-x0), math.Max(1, y1-y0)}
+	}
+	return r
 }
 
 func (packLayout) ArrangeItems(pw, ph float64, v params.Values, items []Item) []Cell {

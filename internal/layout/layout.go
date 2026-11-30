@@ -150,10 +150,10 @@ func Get(id string) (Layout, bool) { return layouts.Get(id) }
 
 // commonSpecs are appended to every layout's own params.
 func commonSpecs() []params.Spec {
-	return []params.Spec{
+	return append([]params.Spec{
 		params.Length("bleed", "Bleed", 0, 36, 0).WithGroup("Cutting").
 			WithHelp("Extends artwork past each cut line so a slightly off cut never shows a white edge. Keep gaps at least twice this."),
-	}
+	}, cricutSpecs()...)
 }
 
 // Specs returns a layout's full parameter list (its own + common).
@@ -198,6 +198,9 @@ func Compute(id string, pageW, pageH float64, v params.Values, pages int, items 
 		}
 	} else {
 		one := l.Cells(pageW, pageH, nv)
+		if w, h, ok := cricutLimit(pageW, pageH, nv); ok {
+			one = fitCricutCached(one, pageW, pageH, w, h)
+		}
 		a.PerPage = len(one)
 		for p := 0; p < pages; p++ {
 			for _, c := range one {
